@@ -480,6 +480,12 @@ pub fn tab_for_menu(label: &str) -> Option<usize> {
 }
 
 pub const W: f32 = 668.0;
+
+/// Settings use the full available phone width while keeping the desktop layout unchanged.
+fn window_width(s: &State) -> f32 {
+    W.min((s.screen.0 - 16.0).max(240.0))
+}
+
 const LABEL: Font = Font::new(13);
 const TABS_B: f32 = 64.0;
 const GX: f32 = 30.0;
@@ -490,7 +496,8 @@ pub fn rect(s: &State) -> Rect {
     let (sw, sh) = s.screen;
     let h = 900.0_f32.min(sh - 20.0).max(200.0);
     let y = 70.0_f32.min(sh - h - 10.0).max(0.0);
-    Rect::new(((sw - W) / 2.0).max(0.0).round(), y, W, h)
+    let w = window_width(s).min(sw.max(240.0));
+    Rect::new(((sw - w) / 2.0).max(0.0).round(), y, w, h)
 }
 
 /// One control row. Labels double as keys (unique per page).
@@ -1227,7 +1234,9 @@ pub fn paint(ui: &mut Ui, s: &State) {
         let open = group_open(st, &gr);
         let h = group_h(&gr, open);
         if y + h > area.y && y < area.bottom() {
-            paint_group(ui, s, &gr, Rect::new(r.x + GX, y, GW, h), open, area);
+            let inset = if r.w < W { 10.0 } else { GX };
+            let group_w = (r.w - inset * 2.0 - 12.0).max(180.0).min(GW);
+            paint_group(ui, s, &gr, Rect::new(r.x + inset, y, group_w, h), open, area);
         }
         y += h + 6.0;
     }
