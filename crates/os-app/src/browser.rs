@@ -110,8 +110,10 @@ impl App {
                     _ => {}
                 }
                 if double {
-                    self.drop_file(project_path(&row.item).unwrap());
-                    return true;
+                    if let Some(path) = project.as_deref() {
+                        self.drop_file(path);
+                        return true;
+                    }
                 }
                 if let Item::Sample(path) = &row.item {
                     self.preview_sample(path);
