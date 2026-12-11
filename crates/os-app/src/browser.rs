@@ -111,7 +111,7 @@ impl App {
                 }
                 if double {
                     if let Some(path) = project.as_deref() {
-                        self.drop_file(path);
+                        self.drop_file(path.to_path_buf());
                         return true;
                     }
                 }
