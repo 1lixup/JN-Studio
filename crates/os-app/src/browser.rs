@@ -68,7 +68,7 @@ impl App {
                 let double = cfg!(target_os = "android") || project.as_ref().is_some_and(|path| {
                     self.browser_click.as_ref().is_some_and(|(last, time)| last == path && now.duration_since(*time).as_millis() < 400)
                 });
-                self.browser_click = if double { None } else { project.map(|path| (path, now)) };
+                self.browser_click = if double { None } else { project.clone().map(|path| (path, now)) };
                 select(s, &row.key);
                 // The plugin browser: a second press on the same plugin adds it, as its row menu's Add does.
                 if s.browser_tab == view::PLUGIN_TAB {
