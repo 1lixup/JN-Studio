@@ -113,7 +113,7 @@ fn rows(ui: &mut Ui, rows: &[Row], v: Rect, scroll: f32, acts: Acts, open_cat: O
     ui.c.push_clip(v);
     for (i, row) in rows.iter().enumerate() {
         let y = v.y + rh * i as f32 - scroll;
-        if y + ROW_H < v.y || y > v.bottom() {
+        if y + rh < v.y || y > v.bottom() {
             continue;
         }
         let r = Rect::new(v.x, y, v.w, rh);
