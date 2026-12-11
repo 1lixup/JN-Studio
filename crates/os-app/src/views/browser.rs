@@ -17,6 +17,11 @@ use crate::icons::{self, Icon};
 
 /// Row pitch and indent per depth level (spec: ui/browser.md §2).
 pub const ROW_H: f32 = 23.0;
+
+/// Give browser rows a finger-friendly hit area on Android without changing desktop density.
+fn row_height(s: &State) -> f32 {
+    if cfg!(target_os = "android") { 34.0 } else { ROW_H }
+}
 const INDENT: f32 = 13.0;
 /// Top of the list area.
 pub const LIST_Y: f32 = 142.0;
@@ -678,7 +683,7 @@ const SEARCH_ROW: f32 = 27.0;
 
 /// Largest useful scroll offset.
 pub fn max_scroll(s: &State) -> f32 {
-    (rows(s).len() as f32 * ROW_H - list_h(s)).max(0.0)
+    (rows(s).len() as f32 * row_height(s) - list_h(s)).max(0.0)
 }
 
 /// A hovered row whose label does not fit scrolls it slowly to its end and back (spec §9): the row, when the hover
@@ -816,16 +821,17 @@ fn paint_tree(ui: &mut Ui, s: &State, r: Rect, bw: f32, top: f32) {
     ui.hit(Rect::new(0.0, top, bw, list.h), Action::BrowserList, "");
     ui.c.push_clip(Rect::new(0.0, top, bw, list.h));
     let cats: [Color; 2] = [t.cat_project, t.cat_plugin_db];
-    let scroll = s.browser_scroll.min((rows.len() as f32 * ROW_H - list.h).max(0.0)).max(0.0);
+    let scroll = s.browser_scroll.min((rows.len() as f32 * row_height(s) - list.h).max(0.0)).max(0.0);
     let sel = s.browser_sel.as_deref();
     let mut marquee = None;
     for (i, row) in rows.iter().enumerate() {
-        let y = top + ROW_H * i as f32 - scroll;
-        if y + ROW_H < list.y || y > list.bottom() {
+        let rh = row_height(s);
+        let y = top + rh * i as f32 - scroll;
+        if y + rh < list.y || y > list.bottom() {
             continue;
         }
         let x = 13.0 + INDENT * f32::from(row.depth);
-        let rect = Rect::new(13.0, y, bw - 13.0, ROW_H);
+        let rect = Rect::new(13.0, y, bw - 13.0, rh);
         // A parameter row's hint carries its value (spec: plugins/plugin-parameters.md §6); read for the hovered row only.
         let hint = match row.item {
             Item::Param(key, index) if ui.hovering(rect) => crate::params::row_hint(s, key, index),
@@ -844,7 +850,7 @@ fn paint_tree(ui: &mut Ui, s: &State, r: Rect, bw: f32, top: f32) {
         let c = if matches!(row.item, Item::History(e) if s.history.undone(e)) { t.text_faint } else { c };
         // Expander: only an opened node shows its ▾ in the gutter (FL screenshots, spec §2).
         if row.open == Some(true) && s.browser_search.is_empty() {
-            let (ax, cy) = (x - 9.0, y + ROW_H / 2.0);
+            let (ax, cy) = (x - 9.0, y + rh / 2.0);
             for k in 0..4 {
                 let k = k as f32;
                 ui.c.fill_rect(Rect::new(ax + k, cy - 2.0 + k, 7.0 - 2.0 * k, 1.0), t.text_dim);
@@ -856,7 +862,7 @@ fn paint_tree(ui: &mut Ui, s: &State, r: Rect, bw: f32, top: f32) {
             Icon::PianoRoll if row.cat == FILE => t.cat_plugin_db,
             _ => c,
         };
-        icons::draw(ui.c, row.icon, Rect::new(x + 6.0, y + 3.0, 17.0, 17.0), ic);
+        icons::draw(ui.c, row.icon, Rect::new(x + 6.0, y + (rh - 17.0) / 2.0, 17.0, 17.0), ic);
         let (f, w) = (os_ui::Font::new(17), bw - 1.0 - x - 27.0);
         let over = ui.c.text_width(f, &row.label) - w;
         // Hovered, a label that does not fit scrolls (§9) rather than being cut.
@@ -864,15 +870,15 @@ fn paint_tree(ui: &mut Ui, s: &State, r: Rect, bw: f32, top: f32) {
             let now = std::time::Instant::now();
             let since = s.browser_marquee.borrow().as_ref().filter(|m| m.key == row.key).map_or(now, |m| m.since);
             let off = marquee_offset(now.duration_since(since).as_secs_f32(), over);
-            let lr = Rect::new(x + 25.0, y, w, ROW_H);
+            let lr = Rect::new(x + 25.0, y, w, rh);
             ui.c.push_clip(lr);
-            ui.c.text(f, lr.x - off, y, c, &row.label);
+            ui.c.text(f, lr.x - off, y + (rh - ui.c.line_height(f)) / 2.0, c, &row.label);
             ui.c.pop_clip();
             marquee = Some(Marquee { key: row.key.clone(), since, rect: lr, over, off });
             continue;
         }
         let label = if row.path.is_some() { middle_cut(ui, f, &row.label, w) } else { row.label.clone() };
-        ui.c.text_clip(f, x + 25.0, y, w, c, &label);
+        ui.c.text_clip(f, x + 25.0, y + (rh - ui.c.line_height(f)) / 2.0, w, c, &label);
     }
     *s.browser_marquee.borrow_mut() = marquee;
     let empty = if !s.browser_search.is_empty() { "No matches" } else { "No favorites yet" };
