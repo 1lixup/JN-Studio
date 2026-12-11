@@ -599,9 +599,11 @@ impl ApplicationHandler for Shell {
             .with_title("Mango Studio")
             .with_decorations(false)
             .with_inner_size(LogicalSize::new(1920.0, 1080.0))
-            // Layouts are measured at 1920x1080 and are not responsive yet; below this they break.
-            .with_min_inner_size(LogicalSize::new(1024.0, 600.0))
             .with_maximized(true);
+        // Desktop layouts still require their established minimum size. Android must be allowed to use
+        // the actual phone viewport rather than requesting a desktop-sized minimum window.
+        #[cfg(not(target_os = "android"))]
+        let attrs = attrs.with_min_inner_size(LogicalSize::new(1024.0, 600.0));
         // macOS: the restored size (the window's size once un-maximized) fits the screen; a Mac's screen is often
         // smaller than 1920 x 1080 points, and AppKit would leave the window hanging off it.
         #[cfg(target_os = "macos")]
