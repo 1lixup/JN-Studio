@@ -27,8 +27,6 @@ import java.io.IOException;
  * itself again after a few seconds — as in every other fullscreen app.
  */
 public class MainActivity extends NativeActivity {
-    /** The marker that the All-files-access page was already opened once; per install (per user). */
-    private static final String ASKED_ALL_FILES = "asked-all-files";
     /** The marker that the microphone was already asked about once; per install (per user). */
     private static final String ASKED_MICROPHONE = "asked-microphone";
     /** The code the microphone's runtime permission ask answers. */
@@ -72,11 +70,10 @@ public class MainActivity extends NativeActivity {
      * keeps the app on the private folder, which works but stays hidden.
      */
     private void askForAllFiles() {
+        // The in-app file browser reads shared folders directly. If the user skipped or denied
+        // the special Android 11+ grant on an earlier launch, ask again: a one-time marker left
+        // the browser permanently unable to enter Downloads/Music on the next launch.
         if (Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager()) {
-            return;
-        }
-        File asked = new File(getFilesDir(), ASKED_ALL_FILES);
-        if (asked.exists()) {
             return;
         }
         try {
@@ -89,10 +86,6 @@ public class MainActivity extends NativeActivity {
                 startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
             } catch (Exception ignored) {
             }
-        }
-        try {
-            asked.createNewFile();
-        } catch (IOException ignored) {
         }
     }
 
