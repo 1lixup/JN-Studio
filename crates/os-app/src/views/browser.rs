@@ -872,13 +872,15 @@ fn paint_tree(ui: &mut Ui, s: &State, r: Rect, bw: f32, top: f32) {
             let off = marquee_offset(now.duration_since(since).as_secs_f32(), over);
             let lr = Rect::new(x + 25.0, y, w, rh);
             ui.c.push_clip(lr);
-            ui.c.text(f, lr.x - off, y + (rh - ui.c.line_height(f)) / 2.0, c, &row.label);
+            let text_y = y + (rh - ui.c.line_height(f)) / 2.0;
+            ui.c.text(f, lr.x - off, text_y, c, &row.label);
             ui.c.pop_clip();
             marquee = Some(Marquee { key: row.key.clone(), since, rect: lr, over, off });
             continue;
         }
         let label = if row.path.is_some() { middle_cut(ui, f, &row.label, w) } else { row.label.clone() };
-        ui.c.text_clip(f, x + 25.0, y + (rh - ui.c.line_height(f)) / 2.0, w, c, &label);
+        let text_y = y + (rh - ui.c.line_height(f)) / 2.0;
+        ui.c.text_clip(f, x + 25.0, text_y, w, c, &label);
     }
     *s.browser_marquee.borrow_mut() = marquee;
     let empty = if !s.browser_search.is_empty() { "No matches" } else { "No favorites yet" };
