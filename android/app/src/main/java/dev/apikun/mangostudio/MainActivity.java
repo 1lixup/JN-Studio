@@ -7,6 +7,7 @@ package dev.apikun.mangostudio;
 import android.app.NativeActivity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -86,6 +87,28 @@ public class MainActivity extends NativeActivity {
                 startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
             } catch (Exception ignored) {
             }
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (Build.VERSION.SDK_INT < 30) {
+            return;
+        }
+        // Native Rust startup chooses its user folder once. If the user grants All files access
+        // in Android Settings, recreate the NativeActivity so startup can switch from private
+        // /data storage to shared Documents/Downloads/Music immediately.
+        SharedPreferences prefs = getPreferences(MODE_PRIVATE);
+        boolean granted = Environment.isExternalStorageManager();
+        boolean wasGranted = prefs.getBoolean("storage-grant-active", false);
+        if (granted && !wasGranted) {
+            prefs.edit().putBoolean("storage-grant-active", true).apply();
+            recreate();
+            return;
+        }
+        if (!granted && wasGranted) {
+            prefs.edit().putBoolean("storage-grant-active", false).apply();
         }
     }
 
