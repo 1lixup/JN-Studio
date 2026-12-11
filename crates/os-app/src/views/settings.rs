@@ -1221,7 +1221,11 @@ pub fn paint(ui: &mut Ui, s: &State) {
         };
         let lh = ui.c.line_height(font);
         let ty = if lemon { tr.cy() - 2.0 } else { tr.cy() };
-        ui.c.text(font, tr.x + 10.0, (ty - lh / 2.0).round(), col, label);
+        if r.w < W {
+            ui.c.text_clip(font, tr.x + 2.0, (ty - lh / 2.0).round(), tr.w - 4.0, col, label);
+        } else {
+            ui.c.text(font, tr.x + 10.0, (ty - lh / 2.0).round(), col, label);
+        }
     }
     ui.c.fill_rect(Rect::new(r.x + 1.0, r.y + TABS_B, r.w - 2.0, 1.0), t.s(0x1c1e21));
     // Page.
@@ -1469,6 +1473,16 @@ fn wave_picker(ui: &mut Ui, s: &State, p: &WavePicker, win: Rect) {
 /// Tab rects in window `r`: text width + 10 px each side, 4 px apart, 15 px more between groups. Eleven tabs share
 /// the 668 px window: while the row is too wide, the labels' font steps down a size (returns the font it used).
 fn tab_rects(ui: &mut Ui, r: Rect) -> (Vec<Rect>, Font) {
+    if r.w < W {
+        let font = Font::new(10);
+        let cell = (r.w - 12.0) / 6.0;
+        let rects = TABS.iter().enumerate().map(|(i, _)| {
+            let row = (i / 6) as f32;
+            let col = (i % 6) as f32;
+            Rect::new(r.x + 6.0 + col * cell, r.y + 28.0 + row * 17.0, (cell - 2.0).max(1.0), 17.0)
+        }).collect();
+        return (rects, font);
+    }
     for (size, last) in [(13, false), (12, false), (11, false), (10, true)] {
         let font = Font::new(size);
         let mut x = r.x + 3.0;
