@@ -27,7 +27,8 @@ pub fn height() -> f32 {
 
 /// Paints form `f` of dialog `m`.
 pub fn paint(ui: &mut Ui, s: &State, m: &Modal, f: &AudioForm) {
-    let r = place(s, m, W, height());
+    let w = W.min((s.screen.0 - 16.0).max(240.0));
+    let r = place(s, m, w, height());
     frame(ui, r, af::TITLE);
     let t = ui.t;
     let font = Font::new(13);
@@ -35,7 +36,7 @@ pub fn paint(ui: &mut Ui, s: &State, m: &Modal, f: &AudioForm) {
     let g = Rect::new(r.x + 8.0, r.y + TOP, r.w - 16.0, BODY_H);
     section(ui, g, "Options");
     // The file, named.
-    let cx = g.x + 150.0;
+    let cx = g.x + if g.w < 380.0 { 92.0 } else { 150.0 };
     let w = g.right() - 12.0 - cx;
     label(ui, g.x + 12.0, g.y + 30.0, "The file", true);
     let name = f.path.file_name().map_or_else(|| f.path.to_string_lossy().into_owned(), |n| n.to_string_lossy().into_owned());
