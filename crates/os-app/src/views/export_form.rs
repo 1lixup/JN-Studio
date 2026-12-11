@@ -48,7 +48,8 @@ pub fn paint(ui: &mut Ui, s: &State, m: &Modal, f: &ExportForm) {
     let g = Rect::new(r.x + 8.0, r.y + TOP, r.w - 16.0, FILE_H);
     section(ui, g, "File");
     let bx = g.x + 80.0;
-    let name = Rect::new(bx, g.y + 26.0, (g.right() - 12.0 - bx).min(320.0).max(80.0), 24.0);
+    let name_w = if phone { (g.w - 160.0).max(80.0) } else { 320.0 };
+    let name = Rect::new(bx, g.y + 26.0, name_w.min(g.right() - 12.0 - bx).max(80.0), 24.0);
     label(ui, g.x + 12.0, (name.cy() - lh / 2.0).round(), "Name", true);
     field(ui, name, &f.name, true, DHit::Form(FHit::Field(0)), "The files' name (each format adds its extension)");
     let ext: Vec<&str> = f.o.ticked().map(|i| crate::export::EXTENSIONS[i]).collect();
