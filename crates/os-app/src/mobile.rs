@@ -57,6 +57,15 @@ pub fn run(app: AndroidApp) {
     // open. It needs the All-files-access grant (Android 11+; `MainActivity` asks for it once per
     // install), and until that is on the app keeps the private folder, which works but stays hidden.
     if let Some(public) = public_dir() {
+        // Bring forward projects and settings from earlier branded folders without deleting originals.
+        if let Some(parent) = public.parent() {
+            for old_name in ["Mango Studio", "JN Studio"] {
+                let old = parent.join(old_name);
+                if old.is_dir() {
+                    migrate(&old, &public);
+                }
+            }
+        }
         if let Some(internal) = &internal_user {
             migrate(internal, &public);
         }
