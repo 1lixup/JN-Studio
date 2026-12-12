@@ -64,15 +64,17 @@ impl App {
                 let Some(row) = view::rows(s).into_iter().nth(i) else { return true };
                 let project = project_path(&row.item);
                 let now = std::time::Instant::now();
-                let double = project.as_ref().is_some_and(|path| {
+                // On Android, a single tap opens a project; desktop keeps its familiar double-click behaviour.
+                let double = cfg!(target_os = "android") || project.as_ref().is_some_and(|path| {
                     self.browser_click.as_ref().is_some_and(|(last, time)| last == path && now.duration_since(*time).as_millis() < 400)
                 });
-                self.browser_click = if double { None } else { project.map(|path| (path, now)) };
+                self.browser_click = if double { None } else { project.clone().map(|path| (path, now)) };
                 select(s, &row.key);
                 // The plugin browser: a second press on the same plugin adds it, as its row menu's Add does.
                 if s.browser_tab == view::PLUGIN_TAB {
                     let now = std::time::Instant::now();
-                    let double = s.browser_plug_click.as_ref().is_some_and(|(k, t)| *k == row.key && now.duration_since(*t).as_millis() < 400);
+                    // On Android, one tap adds a plugin; desktop retains double-click behaviour.
+                    let double = cfg!(target_os = "android") || s.browser_plug_click.as_ref().is_some_and(|(k, t)| *k == row.key && now.duration_since(*t).as_millis() < 400);
                     s.browser_plug_click = if double { None } else { Some((row.key.clone(), now)) };
                     if double {
                         let m = match row.item {
@@ -108,8 +110,10 @@ impl App {
                     _ => {}
                 }
                 if double {
-                    self.drop_file(project_path(&row.item).unwrap());
-                    return true;
+                    if let Some(path) = project.as_deref() {
+                        self.drop_file(path.to_path_buf());
+                        return true;
+                    }
                 }
                 if let Item::Sample(path) = &row.item {
                     self.preview_sample(path);

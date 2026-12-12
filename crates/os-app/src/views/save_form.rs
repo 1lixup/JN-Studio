@@ -57,7 +57,8 @@ pub fn size(f: &SaveForm) -> (f32, f32) {
 /// Paints form `f` of dialog `m`.
 pub fn paint(ui: &mut Ui, s: &State, m: &Modal, f: &SaveForm) {
     let (w, h) = size(f);
-    let r = place(s, m, w, h);
+    let w = w.min((s.screen.0 - 16.0).max(240.0));
+    let r = place(s, m, w, h.min((s.screen.1 - 16.0).max(200.0)));
     frame(ui, r, f.title());
     let t = ui.t;
     let font = Font::new(13);
