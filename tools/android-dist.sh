@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # This file is part of Lemon Studio: https://github.com/ItsAlphaNeon/Lemon-Studio
 
-# Build the Mango Studio Android APKs, one per ABI: Mango-Studio-android-arm64.apk (arm64-v8a)
-# and Mango-Studio-android-arm32.apk (armeabi-v7a). The gradle project's shape and this flow
+# Build the TRIA Android APKs, one per ABI: TRIA-android-arm64.apk (arm64-v8a)
+# and TRIA-android-arm32.apk (armeabi-v7a). The gradle project's shape and this flow
 # follow daijro's honeydew (GPL-3.0-or-later), https://github.com/daijro/honeydew.
 # usage: tools/android-dist.sh [--debug]
 set -eu
@@ -32,7 +32,7 @@ case "${1:-}" in
     *) echo "usage: $0 [--debug]" >&2; exit 2 ;;
 esac
 
-build=${MANGO_ANDROID_BUILD_DIR:-target/android}
+build=${TRIA_ANDROID_BUILD_DIR:-target/android}
 mkdir -p "$build/jniLibs"
 
 # Build the app's .so for one ABI into its jniLibs dir. The NDK's clang wrappers carry the API
@@ -117,6 +117,6 @@ verify_apk() { # <apk> <abi>
 verify_apk "$apk64" arm64-v8a
 verify_apk "$apk32" armeabi-v7a
 
-cp "$apk64" Mango-Studio-android-arm64.apk
-cp "$apk32" Mango-Studio-android-arm32.apk
-echo "wrote Mango-Studio-android-arm64.apk and Mango-Studio-android-arm32.apk"
+cp "$apk64" TRIA-android-arm64.apk
+cp "$apk32" TRIA-android-arm32.apk
+echo "wrote TRIA-android-arm64.apk and TRIA-android-arm32.apk"
