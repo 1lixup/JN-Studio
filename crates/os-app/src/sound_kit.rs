@@ -70,12 +70,15 @@ pub fn ensure(root: &Path) -> Result<Option<PathBuf>, String> {
 /// Starts with the kit in the Browser: made now (`ensure`), its folder is added to the Browser's folders under its
 /// name and the list is kept. The list's order is the user's: the kit goes last.
 pub fn offer(s: &mut crate::app::State, root: &Path) -> Result<(), String> {
+    // Migrate first: ensure() may remove the legacy directory. Only then can we safely
+    // remove its stale Browser entry, regardless of whether migration just happened.
+    let made = ensure(root)?;
     let legacy = root.join("Sounds").join("Mango Kit");
     if !legacy.exists() {
         s.browser_folders.retain(|p| p != &legacy);
         s.browser_names.remove(&legacy);
     }
-    if let Some(dir) = ensure(root)? {
+    if let Some(dir) = made {
         if !s.browser_folders.contains(&dir) {
             s.browser_folders.push(dir.clone());
         }
