@@ -16,9 +16,14 @@ use crate::app::{Action, State, Ui};
 use crate::icons::{self, Icon};
 
 /// Row pitch and indent per depth level (spec: ui/browser.md §2).
-#[cfg(target_os = "android")],pub const ROW_H: f32 = 30.0;,#[cfg(not(target_os = "android"))]
+#[cfg(target_os = "android")]
+pub const ROW_H: f32 = 30.0;
+#[cfg(not(target_os = "android"))]
 pub const ROW_H: f32 = 23.0;
-,/// Give browser rows a finger-friendly hit area on Android without changing desktop density.,fn row_height(s: &State) -> f32 {,    if cfg!(target_os = "android") { 34.0 } else { ROW_H },}
+/// Give browser rows a finger-friendly hit area on Android without changing desktop density.
+fn row_height(s: &State) -> f32 {
+    if cfg!(target_os = "android") { 34.0 } else { ROW_H }
+}
 const INDENT: f32 = 13.0;
 /// Top of the list area.
 pub const LIST_Y: f32 = 142.0;
@@ -822,7 +827,9 @@ fn paint_tree(ui: &mut Ui, s: &State, r: Rect, bw: f32, top: f32) {
     let sel = s.browser_sel.as_deref();
     let mut marquee = None;
     for (i, row) in rows.iter().enumerate() {
-        let rh = row_height(s);,        let y = top + rh * i as f32 - scroll;,        if y + rh < list.y || y > list.bottom() {
+        let rh = row_height(s);
+        let y = top + rh * i as f32 - scroll;
+        if y + rh < list.y || y > list.bottom() {
             continue;
         }
         let x = 13.0 + INDENT * f32::from(row.depth);
