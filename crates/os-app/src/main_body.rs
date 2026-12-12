@@ -260,13 +260,22 @@ fn note_monitor(monitor: Option<&winit::monitor::MonitorHandle>) -> bool {
     SCREEN_H.swap(h, std::sync::atomic::Ordering::Relaxed) != h
 }
 
-/// Auto's share of the monitor's scale on a monitor `h` logical px tall: all of it up to 1080, 85 % from 1440 up and in
-/// proportion between, so a larger screen shows FL's density; all of it while the height is unknown (0).
+/// Auto's share of the monitor's scale. Desktop keeps FL's measured density. Android's native window is
+/// reported in density-independent pixels, while the UI is laid out on a 1920 x 1080 canvas: use the monitor's
+/// logical height to cancel Android's device-density multiplier and fit that canvas to the physical screen.
+/// This is what makes the phone UI compact instead of presenting a 1920 x 1080 desktop-sized window.
 fn auto_density(h: f64) -> f64 {
     if h <= 0.0 {
         return 1.0;
     }
-    1.0 - 0.15 * ((h - 1080.0) / (1440.0 - 1080.0)).clamp(0.0, 1.0)
+    #[cfg(target_os = "android")]
+    {
+        return (h / 1080.0).clamp(0.25, 1.0);
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        1.0 - 0.15 * ((h - 1080.0) / (1440.0 - 1080.0)).clamp(0.0, 1.0)
+    }
 }
 
 /// The UI's scale (device pixels per logical one) on a monitor whose own is `system`: Settings > General > Display >
@@ -1958,11 +1967,20 @@ mod tests {
         prefs::set_choice(&prefs::MAIN_GUI_SCALING, 0);
     }
 
-    /// Auto scaling (spec: ui/ui-scaling.md §1): FL's density on larger monitors, the monitor's scale up to 1080 px.
+    /// Auto scaling on desktop (spec: ui/ui-scaling.md §1): FL's density on larger monitors.
+    #[cfg(not(target_os = "android"))]
     #[test]
     fn auto_scaling_follows_the_monitor_height() {
         let got: Vec<f64> = [0.0, 768.0, 1080.0, 1260.0, 1440.0, 2160.0].map(auto_density).to_vec();
         assert_eq!(got, [1.0, 1.0, 1.0, 0.925, 0.85, 0.85]);
+    }
+
+    /// Android Auto cancels the density-independent window scale so the 1920 x 1080 UI canvas fits the phone screen.
+    #[cfg(target_os = "android")]
+    #[test]
+    fn auto_scaling_fits_the_android_canvas() {
+        let got: Vec<f64> = [0.0, 240.0, 360.0, 540.0, 720.0, 1080.0].map(auto_density).to_vec();
+        assert_eq!(got, [1.0, 0.25, 1.0 / 3.0, 0.5, 2.0 / 3.0, 1.0]);
     }
 }
 
