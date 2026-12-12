@@ -64,9 +64,26 @@ impl Win {
 
     /// Smallest outer size (the layouts stay intact down to this).
     pub fn min_size(self) -> (f32, f32) {
-        // On phones, keep floating editors small enough to fit the compact Android workspace.,        // Desktop retains the original minimum sizes and layout.,        #[cfg(target_os = "android")],        {,            return match self {,                Win::Playlist => (300.0, 150.0),,                Win::Mixer => (320.0, 190.0),,                Win::PianoRoll => (320.0, 190.0),,                _ => (0.0, 0.0),,            };
+        // On phones, keep floating editors small enough to fit the compact Android workspace.
+        // Desktop retains the original minimum sizes and layout.
+        #[cfg(target_os = "android")]
+        {
+            return match self {
+                Win::Playlist => (300.0, 150.0),
+                Win::Mixer => (320.0, 190.0),
+                Win::PianoRoll => (320.0, 190.0),
+                _ => (0.0, 0.0),
+            };
         }
-        #[cfg(not(target_os = "android"))],        {,            match self {,                Win::Playlist => (520.0, 220.0),,                Win::Mixer => (560.0, 400.0),,                Win::PianoRoll => (540.0, 320.0),,                _ => (0.0, 0.0),,            },        }
+        #[cfg(not(target_os = "android"))]
+        {
+            match self {
+                Win::Playlist => (520.0, 220.0),
+                Win::Mixer => (560.0, 400.0),
+                Win::PianoRoll => (540.0, 320.0),
+                _ => (0.0, 0.0),
+            }
+        }
     }
 }
 
@@ -6358,7 +6375,12 @@ impl App {
             self.close_song_info();
         }
         self.pressed = action.clone();
-        // The empty Browser list is a touch scroll surface: dragging it must scroll rather than,        // activate a nearby folder row. A stationary tap remains harmless.,        if action == Some(Action::BrowserList) {,            self.drag = Some(Drag::BrowserScroll { y0: y, scroll0: self.state.browser_scroll });,            return;,        }
+        // The empty Browser list is a touch scroll surface: dragging it must scroll rather than
+        // activate a nearby folder row. A stationary tap remains harmless.
+        if action == Some(Action::BrowserList) {
+            self.drag = Some(Drag::BrowserScroll { y0: y, scroll0: self.state.browser_scroll });
+            return;
+        }
         self.armed = None;
         self.armed_right = None;
         // A dialog takes every click (spec: ui/dialogs.md §3).
@@ -6653,7 +6675,16 @@ impl App {
     /// True while a drag moves a value rather than the cursor (knobs, the tempo, scroll-bar right-drags): the shell
     /// hides the cursor and keeps it where the drag started, feeding relative movement.
     pub fn cursor_locked(&self) -> bool {
-        // Android touch input is absolute. Locking/capturing the pointer during a tempo drag,        // can swallow movement events, leaving the BPM stuck at its starting value.,        #[cfg(target_os = "android")],        {,            matches!(self.drag, Some(Drag::BarZoom { .. } | Drag::BarRows { .. } | Drag::Knob { .. })),        },        #[cfg(not(target_os = "android"))],        {,            matches!(self.drag, Some(Drag::BarZoom { .. } | Drag::BarRows { .. } | Drag::Knob { .. } | Drag::Tempo { .. })),        }
+        // Android touch input is absolute. Locking/capturing the pointer during a tempo drag
+        // can swallow movement events, leaving the BPM stuck at its starting value.
+        #[cfg(target_os = "android")]
+        {
+            matches!(self.drag, Some(Drag::BarZoom { .. } | Drag::BarRows { .. } | Drag::Knob { .. }))
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            matches!(self.drag, Some(Drag::BarZoom { .. } | Drag::BarRows { .. } | Drag::Knob { .. } | Drag::Tempo { .. }))
+        }
     }
 
     pub(crate) fn bar(&self, t: Scroll) -> Option<Bar> {
