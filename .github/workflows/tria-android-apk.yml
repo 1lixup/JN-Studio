@@ -39,6 +39,13 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
+      - name: Verify TRIA branding and Android storage entry points
+        run: |
+          grep -q "app_name', 'TRIA'" android/app/build.gradle
+          grep -q '@drawable/tria' android/app/src/main/AndroidManifest.xml
+          test -s android/app/src/main/res/drawable/tria.xml
+          grep -q 'Documents/TRIA' crates/os-app/src/mobile.rs
+
       - name: Build and verify both Android APKs
         run: tools/android-dist.sh
 
