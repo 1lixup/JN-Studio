@@ -614,7 +614,7 @@ mod win {
 
     use super::{device, Anim, Painter, Shared};
 
-    const CLASS: &str = "MangoStudioSplash";
+    const CLASS: &str = "TRIASplash";
     /// The frame timer and its period (ms).
     const TIMER: usize = 1;
     const FRAME_MS: u32 = 15;
