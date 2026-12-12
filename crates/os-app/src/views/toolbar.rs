@@ -1322,7 +1322,7 @@ mod tests {
         assert_eq!((r, action), (Rect::new(1920.0 - 2.0 * MORE_W, 0.0, 2.0 * MORE_W, 162.0), Action::Swallow));
         assert!(has(&app, &Action::Clock) && has(&app, &Action::GlobalSnap));
         assert!(!has(&app, &Action::Monitor) && !has(&app, &Action::CpuPanel) && !has(&app, &Action::PatternPrev));
-        assert!(!app.hits.iter().any(|h| h.hint == "About Mango Studio"));
+        assert!(!app.hits.iter().any(|h| h.hint == "About TRIA"));
         app.mouse_move(r.cx(), r.cy());
         assert_eq!(app.hint, MORE_HINT);
         let before = (app.state.message.clone(), app.state.menu_open, app.state.settings.open);
@@ -1345,6 +1345,6 @@ mod tests {
         let (r, _) = more(&app).expect("the arrow");
         assert_eq!(r, Rect::new(600.0 - MORE_W / 2.0, 0.0, MORE_W / 2.0, 81.0 * 0.5));
         assert!(has(&app, &Action::Monitor) && has(&app, &Action::PatternPrev));
-        assert!(!has(&app, &Action::CpuPanel) && !app.hits.iter().any(|h| h.hint == "About Mango Studio"));
+        assert!(!has(&app, &Action::CpuPanel) && !app.hits.iter().any(|h| h.hint == "About TRIA"));
     }
 }
