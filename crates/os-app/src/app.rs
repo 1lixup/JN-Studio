@@ -64,11 +64,25 @@ impl Win {
 
     /// Smallest outer size (the layouts stay intact down to this).
     pub fn min_size(self) -> (f32, f32) {
-        match self {
-            Win::Playlist => (520.0, 220.0),
-            Win::Mixer => (560.0, 400.0),
-            Win::PianoRoll => (540.0, 320.0),
-            _ => (0.0, 0.0),
+        // On phones, keep floating editors small enough to fit the compact Android workspace.
+        // Desktop retains the original minimum sizes and layout.
+        #[cfg(target_os = "android")]
+        {
+            return match self {
+                Win::Playlist => (300.0, 150.0),
+                Win::Mixer => (320.0, 190.0),
+                Win::PianoRoll => (320.0, 190.0),
+                _ => (0.0, 0.0),
+            };
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            match self {
+                Win::Playlist => (520.0, 220.0),
+                Win::Mixer => (560.0, 400.0),
+                Win::PianoRoll => (540.0, 320.0),
+                _ => (0.0, 0.0),
+            }
         }
     }
 }
@@ -933,6 +947,8 @@ pub enum Drag {
     PianoSplit { dy: f32, top: f32, h: f32 },
     /// The browser's splitter: `dx` = grab offset from the browser's right edge (spec: ui/browser.md §9).
     BrowserSplit { dx: f32 },
+    /// One-finger vertical swipe in the docked Browser list (Android touch scrolling).
+    BrowserScroll { y0: f32, scroll0: f32 },
     /// Monitor debug panel slider.
     MonParam(usize),
     /// Cable physics debug panel slider.
@@ -6072,6 +6088,11 @@ impl App {
                     }
                 }
                 Drag::BrowserSplit { dx } => self.browser_split_drag(x - dx),
+                Drag::BrowserScroll { y0, scroll0 } => {
+                    let max = crate::views::browser::max_scroll(&self.state);
+                    self.state.browser_scroll = (scroll0 - (y - y0)).clamp(0.0, max);
+                    self.invalidate();
+                }
                 Drag::SongPosHold { .. } => {}
                 Drag::PrefSlider { label, x: x0, w } => self.pref_slider_drag(label, x0, w),
                 Drag::Ppi { x0, n0 } => self.ppi_set(crate::ppi::dragged(n0, x - x0, self.px_scale)),
@@ -6325,13 +6346,12 @@ impl App {
             || self.info_editing()
             || self.folder_cell_editing()
             || self.name_editing()
-            || self.state.dialogs.iter().any(|d| {
-                matches!(
-                    d.body,
-                    crate::dialog::Body::Project(crate::project_forms::Form::Rename(_))
-                        | crate::dialog::Body::Project(crate::project_forms::Form::Save(_))
-                        | crate::dialog::Body::Project(crate::project_forms::Form::Export(_))
-                )
+            || self.state.dialogs.iter().any(|d| match &d.body {
+                crate::dialog::Body::File(f) => f.editing,
+                crate::dialog::Body::Project(crate::project_forms::Form::Rename(_)
+                    | crate::project_forms::Form::Save(_)
+                    | crate::project_forms::Form::Export(_)) => true,
+                _ => false,
             })
     }
 
@@ -6365,6 +6385,12 @@ impl App {
             self.close_song_info();
         }
         self.pressed = action.clone();
+        // The empty Browser list is a touch scroll surface: dragging it must scroll rather than
+        // activate a nearby folder row. A stationary tap remains harmless.
+        if action == Some(Action::BrowserList) {
+            self.drag = Some(Drag::BrowserScroll { y0: y, scroll0: self.state.browser_scroll });
+            return;
+        }
         self.armed = None;
         self.armed_right = None;
         // A dialog takes every click (spec: ui/dialogs.md §3).
