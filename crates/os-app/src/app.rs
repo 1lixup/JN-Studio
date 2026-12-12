@@ -10258,11 +10258,11 @@ pub fn default_project() -> Project {
     template_project(&[crate::plugins::LEMON_SAMPLER])
 }
 
-/// The starter kit's sample file names, as `Sounds/Mango Kit` of the user folder holds them (`mobile::run` copies
+/// The starter kit's sample file names, as `Sounds/TRIA Starter Kit` of the user folder holds them (`mobile::run` copies
 /// them out of the APK's assets on the first run). `starter_project`'s channels play them, and the browser lists the
 /// folder as any other.
 pub const STARTER_KIT: [&str; 6] =
-    ["Mango Kick.wav", "Mango Snare.wav", "Mango Hat.wav", "Mango Clap.wav", "Mango Pluck C.wav", "Mango Pluck G.wav"];
+    ["Kick.wav", "Snare.wav", "Hat.wav", "Clap.wav", "Pluck C.wav", "Pluck G.wav"];
 
 pub fn starter_kit() -> &'static [&'static str] {
     &STARTER_KIT
@@ -10274,12 +10274,12 @@ pub fn starter_kit() -> &'static [&'static str] {
 /// template then, whose empty sampler plays the built-in tone.
 #[cfg(target_os = "android")]
 fn mobile_starter_project() -> Option<Project> {
-    let dir = os_paths::user_dir()?.join("Sounds").join("Mango Kit");
+    let dir = os_paths::user_dir()?.join("Sounds").join("TRIA Starter Kit");
     let kit: Vec<String> = STARTER_KIT.iter().map(|n| dir.join(n).to_string_lossy().into_owned()).collect();
     if !kit.iter().all(|p| std::path::Path::new(p).is_file()) {
         return None;
     }
-    let names = ["Mango Kick", "Mango Snare", "Mango Hat", "Mango Clap", "Mango Pluck C", "Mango Pluck G"];
+    let names = ["Kick", "Snare", "Closed Hat", "Clap", "Pluck C", "Pluck G"];
     let mut p = template_project(&names);
     for (ch, path) in p.channels.iter_mut().zip(&kit) {
         ch.sample_path = Some(path.clone());
@@ -10824,7 +10824,7 @@ mod tests {
         app.plugins.effects = crate::plugins::builtin_effects();
         assert!(app.state.project.mixer[0].slots[0].is_none());
         app.master_into_default_start();
-        let slot = app.state.project.mixer[0].slots[0].as_ref().expect("Mango Master");
+        let slot = app.state.project.mixer[0].slots[0].as_ref().expect("Master");
         assert_eq!(slot.name, "Mango Master");
         assert!(app.state.mixer.pending.iter().any(|r| matches!(r, crate::mixer::FxReq::Create { track: 0, slot: 0, .. })), "asked to host it");
         assert!(!app.unsaved(), "still an untouched project");
