@@ -27,8 +27,6 @@ import java.io.IOException;
  * itself again after a few seconds — as in every other fullscreen app.
  */
 public class MainActivity extends NativeActivity {
-    /** The marker that the All-files-access page was already opened once; per install (per user). */
-    private static final String ASKED_ALL_FILES = "asked-all-files";
     /** The marker that the microphone was already asked about once; per install (per user). */
     private static final String ASKED_MICROPHONE = "asked-microphone";
     /** The code the microphone's runtime permission ask answers. */
@@ -67,16 +65,12 @@ public class MainActivity extends NativeActivity {
      * The app saves in the public Documents ({@code Documents/JN Studio}), which a file manager
      * reaches on every device — the install's private /data folder many devices hide does not.
      * Writing there on Android 11+ needs the All-files-access grant, a switch in the system's
-     * settings: once per install this opens that page (one toggle) at the launch, and the native
-     * side moves the user folder over when it finds the grant on. A device that never grants it
-     * keeps the app on the private folder, which works but stays hidden.
+     * settings. If the user has not granted it yet, open that page again on the next launch rather
+     * than permanently remembering a denial: without the grant the file dialog can only see the
+     * app-private folder and cannot import the user's instrumentals or drum kits.
      */
     private void askForAllFiles() {
         if (Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager()) {
-            return;
-        }
-        File asked = new File(getFilesDir(), ASKED_ALL_FILES);
-        if (asked.exists()) {
             return;
         }
         try {
@@ -89,10 +83,6 @@ public class MainActivity extends NativeActivity {
                 startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
             } catch (Exception ignored) {
             }
-        }
-        try {
-            asked.createNewFile();
-        } catch (IOException ignored) {
         }
     }
 
