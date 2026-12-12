@@ -328,14 +328,14 @@ fn name_list(mut names: Vec<String>, max: usize) -> String {
 
 /// What a channel's plugin is called on screen: a wrapped plugin's own name, else the plugin name.
 pub fn plugin_title(ch: &Channel) -> Option<String> {
-    wrapped_channel(ch).map(|r| r.name).filter(|n| !n.is_empty()).or_else(|| ch.plugin.as_deref().map(|n| crate::osc3::label(n).to_string()))
+    wrapped_channel(ch).map(|r| r.name).filter(|n| !n.is_empty()).or_else(|| ch.plugin.as_deref().map(|n| crate::plugin_db::display_name(crate::osc3::label(n))))
 }
 
 /// What a mixer slot shows: a wrapped plugin's own name, else the slot's label (spec: ui/mixer.md §7).
 pub fn slot_title(s: &SlotPlugin) -> String {
     match wrapped_slot(s).map(|r| r.name).filter(|n| !n.is_empty()) {
         Some(n) => n,
-        None => crate::plugins::slot_label(&s.name).to_string(),
+        None => crate::plugin_db::display_name(crate::plugins::slot_label(&s.name)),
     }
 }
 
