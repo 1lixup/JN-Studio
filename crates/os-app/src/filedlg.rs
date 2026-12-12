@@ -128,6 +128,8 @@ pub struct FileDlg {
     pub name: Field,
     pub path: Field,
     pub focus: Focus,
+    /// True only after the user taps the path or name field; Android shows the soft keyboard then.
+    pub editing: bool,
     pub sort: SortBy,
     pub reversed: bool,
     back: Vec<PathBuf>,
@@ -165,6 +167,7 @@ impl FileDlg {
             name: Field::default(),
             path: Field::default(),
             focus: Focus::Name,
+            editing: false,
             sort: SortBy::Name,
             reversed: false,
             back: Vec::new(),
