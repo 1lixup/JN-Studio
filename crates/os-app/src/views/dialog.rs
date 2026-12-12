@@ -342,10 +342,12 @@ fn layout(r: Rect, f: &FileDlg) -> Layout {
     let new_folder = (f.mode != Mode::Open).then(|| Rect::new(panel.right() - 34.0, ty, 26.0, 26.0));
     let path = Rect::span(up.right() + 6.0, new_folder.map_or(panel.right() - 8.0, |n| n.x - 4.0), ty, ty + 26.0);
     let name_y = panel.bottom() - 34.0;
-    let combo = (f.mode != Mode::Folder && !f.filters.is_empty()).then(|| Rect::new(panel.right() - 238.0, name_y, 230.0, 26.0));
+    let combo_w = (panel.w - 132.0).clamp(100.0, 230.0);
+    let combo = (f.mode != Mode::Folder && !f.filters.is_empty()).then(|| Rect::new(panel.right() - 8.0 - combo_w, name_y, combo_w, 26.0));
     let name = Rect::span(panel.x + 84.0, combo.map_or(panel.right() - 8.0, |c| c.x - 8.0), name_y, name_y + 26.0);
     let (y0, y1) = (ty + 34.0, name_y - 8.0);
-    let places = Rect::span(panel.x + 8.0, panel.x + 158.0, y0, y1);
+    let places_w = (panel.w * 0.30).clamp(76.0, 150.0);
+    let places = Rect::span(panel.x + 8.0, (panel.x + 8.0 + places_w).min(panel.right() - 100.0), y0, y1);
     let list = Rect::span(places.right() + 8.0, panel.right() - 8.0, y0, y1);
     Layout { panel, back, up, new_folder, path, places, list, name_y, name, combo }
 }
@@ -353,8 +355,8 @@ fn layout(r: Rect, f: &FileDlg) -> Layout {
 fn file_box(ui: &mut Ui, s: &State, m: &Modal, f: &FileDlg) {
     let t = ui.t;
     let (sw, sh) = s.screen;
-    let w = 760.0_f32.min(sw - 80.0).max(560.0_f32.min(sw));
-    let h = 500.0_f32.min(sh - 80.0).max(360.0_f32.min(sh));
+    let w = 760.0_f32.min((sw - 16.0).max(240.0));
+    let h = 500.0_f32.min((sh - 16.0).max(200.0));
     let r = place(s, m, w, h);
     frame(ui, r, &f.title);
     let l = layout(r, f);

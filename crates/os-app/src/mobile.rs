@@ -60,6 +60,12 @@ pub fn run(app: AndroidApp) {
         if let Some(internal) = &internal_user {
             migrate(internal, &public);
         }
+        // The file browser uses HOME to populate its Home / Documents / Downloads / Music
+        // places. Keep it on shared storage on Android; leaving HOME in /data/user/0 made
+        // the browser open the app-private directory even after storage access was granted.
+        if let Some(shared_root) = public.parent().and_then(std::path::Path::parent) {
+            unsafe { std::env::set_var("HOME", shared_root) };
+        }
         unsafe { std::env::set_var("OPENSTUDIO_USER_DIR", &public) };
         let logs = public.join("Logs");
         if std::fs::create_dir_all(&logs).is_ok() {

@@ -6659,7 +6659,16 @@ impl App {
     /// True while a drag moves a value rather than the cursor (knobs, the tempo, scroll-bar right-drags): the shell
     /// hides the cursor and keeps it where the drag started, feeding relative movement.
     pub fn cursor_locked(&self) -> bool {
-        matches!(self.drag, Some(Drag::BarZoom { .. } | Drag::BarRows { .. } | Drag::Knob { .. } | Drag::Tempo { .. }))
+        // Android touch input is absolute; grabbing/locking the pointer while dragging the
+        // tempo control can swallow the movement events, leaving the BPM stuck at its start.
+        #[cfg(target_os = "android")]
+        {
+            matches!(self.drag, Some(Drag::BarZoom { .. } | Drag::BarRows { .. } | Drag::Knob { .. }))
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            matches!(self.drag, Some(Drag::BarZoom { .. } | Drag::BarRows { .. } | Drag::Knob { .. } | Drag::Tempo { .. }))
+        }
     }
 
     pub(crate) fn bar(&self, t: Scroll) -> Option<Bar> {

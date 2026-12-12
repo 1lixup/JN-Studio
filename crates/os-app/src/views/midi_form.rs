@@ -33,7 +33,8 @@ pub fn height(piano: bool) -> f32 {
 
 /// Paints form `f` of dialog `m`.
 pub fn paint(ui: &mut Ui, s: &State, m: &Modal, f: &MidiForm) {
-    let r = place(s, m, W, height(f.piano));
+    let w = W.min((s.screen.0 - 16.0).max(240.0));
+    let r = place(s, m, w, height(f.piano));
     frame(ui, r, mf::TITLE);
     let t = ui.t;
     let font = Font::new(13);
@@ -42,7 +43,7 @@ pub fn paint(ui: &mut Ui, s: &State, m: &Modal, f: &MidiForm) {
     // Source: which tracks, which MIDI channels.
     let g = Rect::new(r.x + 8.0, r.y + TOP, r.w - 16.0, SOURCE_H);
     section(ui, g, "Source");
-    let cx = g.x + 180.0;
+    let cx = g.x + if g.w < 400.0 { 118.0 } else { 180.0 };
     let b = Rect::new(cx, g.y + 29.0, g.right() - 12.0 - cx, 22.0);
     label(ui, g.x + 12.0, (b.cy() - lh / 2.0).round(), mf::TRACKS_LABEL, true);
     combo(ui, f, b, 0, "Import every track, or only this one", &mut boxes);

@@ -20,7 +20,7 @@ android {
         targetSdk = 36
         versionCode = major * 1000000 + minor * 1000 + patch
         versionName = "${major}.${minor}.${patch}"
-        resValue 'string', 'app_name', 'Mango Studio'
+        resValue 'string', 'app_name', 'JN Studio'
         // No ndk.abiFilters here: tools/android-dist.sh builds every ABI's .so, and the splits
         // below pack one APK per ABI (no universal APK, so the arm64 APK stays as small as it was
         // before 32-bit shipped; a device installs the APK matching its ABI).
@@ -50,7 +50,7 @@ android {
         debug {
             applicationIdSuffix = '.debug'
             versionNameSuffix = '-debug'
-            resValue 'string', 'app_name', 'Mango Studio Debug'
+            resValue 'string', 'app_name', 'JN Studio Debug'
             signingConfig = signingConfigs.main
         }
         release {

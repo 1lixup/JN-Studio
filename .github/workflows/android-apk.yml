@@ -1,0 +1,60 @@
+# Build Android APKs only; do not publish a GitHub Release or desktop builds.
+name: Android APK
+
+on:
+  push:
+    branches: [jn-studio-branding]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  android:
+    name: Build Android APKs (arm64 + arm32)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install native dependencies and Android NDK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libclang-dev
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.1.13356709" >/dev/null
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build and verify APKs
+        run: |
+          tools/android-dist.sh
+          mv Mango-Studio-android-arm64.apk JN-Studio-android-arm64.apk
+          mv Mango-Studio-android-arm32.apk JN-Studio-android-arm32.apk
+
+      - name: Upload installable APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: JN-Studio-Android-APKs
+          path: |
+            JN-Studio-android-arm64.apk
+            JN-Studio-android-arm32.apk
+          if-no-files-found: error
+          retention-days: 14

@@ -75,7 +75,7 @@ fn buttons(ui: &mut Ui, r: Rect, main: &str, main_hint: &'static str) {
 
 /// Rename project, FL's 469 x 246 (spec: ui/data-folder.md §6).
 fn rename(ui: &mut Ui, s: &State, m: &Modal, f: &Rename) {
-    let r = place(s, m, 469.0, 246.0);
+    let r = place(s, m, 469.0_f32.min((s.screen.0 - 16.0).max(240.0)), 246.0_f32.min((s.screen.1 - 16.0).max(180.0)));
     frame(ui, r, Rename::TITLE);
     panel(ui, Rect::new(r.x + 5.0, r.y + 28.0, r.w - 10.0, r.h - 28.0 - 55.0));
     let (x, w) = (r.x + 16.0, r.w - 32.0);

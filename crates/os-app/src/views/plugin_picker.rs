@@ -14,10 +14,19 @@ use crate::plugin_picker::{self as pk, PickAct, Row};
 
 /// Row pitch of the lists.
 pub const ROW_H: f32 = 30.0;
-/// Widths of the main box, the category's list and the variants' list.
+/// Desktop widths of the main box, the category's list and the variants' list.
 const MAIN_W: f32 = 380.0;
 const SIDE_W: f32 = 290.0;
 const VAR_W: f32 = 190.0;
+
+/// Phone layouts use larger touch rows and keep secondary lists inside the picker instead of off-screen.
+fn phone_layout(s: &State) -> bool {
+    s.screen.0 < 900.0
+}
+
+fn row_height(s: &State) -> f32 {
+    if phone_layout(s) { 42.0 } else { ROW_H }
+}
 /// The title and search field above the main list, and the footer below it.
 const TOP_H: f32 = 104.0;
 const FOOT_H: f32 = 34.0;
@@ -25,8 +34,9 @@ const FOOT_H: f32 = 34.0;
 /// The main box, in the middle of the window.
 fn main_rect(s: &State) -> Rect {
     let (w, h) = s.screen;
-    let bh = (h - 120.0).clamp(280.0, 660.0);
-    Rect::new(((w - MAIN_W) / 2.0).round(), ((h - bh) / 2.0).round(), MAIN_W, bh)
+    let bh = (h - 32.0).clamp(280.0, 660.0).min(h.max(1.0));
+    let mw = if phone_layout(s) { (w - 24.0).max(240.0).min(MAIN_W) } else { MAIN_W };
+    Rect::new(((w - mw) / 2.0).round().max(0.0), ((h - bh) / 2.0).round().max(0.0), mw, bh)
 }
 
 /// The main list's viewport.
@@ -38,6 +48,11 @@ fn main_list(s: &State) -> Rect {
 /// The category's list box (beside the main box, or left of it where the window has no room) and its viewport.
 fn side_rect(s: &State) -> (Rect, Rect) {
     let (m, l) = (main_rect(s), main_list(s));
+    if phone_layout(s) {
+        // On a phone, show the category list over the main list; never place it beyond the screen edge.
+        let r = Rect::new(m.x + 8.0, l.y, m.w - 16.0, l.h);
+        return (r, r.inset(6.0));
+    }
     let x = if m.right() + 4.0 + SIDE_W <= s.screen.0 { m.right() + 4.0 } else { (m.x - 4.0 - SIDE_W).max(0.0) };
     let r = Rect::new(x, l.y - 8.0, SIDE_W, l.h + 16.0);
     (r, Rect::new(r.x + 6.0, r.y + 8.0, r.w - 12.0, r.h - 16.0))
@@ -45,7 +60,7 @@ fn side_rect(s: &State) -> (Rect, Rect) {
 
 /// Largest scroll of a list of `n` rows (both lists are as tall).
 pub fn max_scroll(s: &State, n: usize) -> f32 {
-    (n as f32 * ROW_H - main_list(s).h).max(0.0)
+    (n as f32 * row_height(s) - main_list(s).h).max(0.0)
 }
 
 /// The chosen category's and highlighted rows' colour (the plugin browser's).
@@ -92,22 +107,23 @@ fn rows(ui: &mut Ui, rows: &[Row], v: Rect, scroll: f32, acts: Acts, open_cat: O
     let t = ui.t;
     let gold = accent(ui);
     let (fname, fhead, fcount) = (Font::new(17), Font::new(12), Font::new(14));
-    let scroll = scroll.min((rows.len() as f32 * ROW_H - v.h).max(0.0)).max(0.0);
+    let rh = if v.w < 500.0 { 42.0 } else { ROW_H };
+    let scroll = scroll.min((rows.len() as f32 * rh - v.h).max(0.0)).max(0.0);
     let mut at = vec![None; rows.len()];
     ui.c.push_clip(v);
     for (i, row) in rows.iter().enumerate() {
-        let y = v.y + ROW_H * i as f32 - scroll;
-        if y + ROW_H < v.y || y > v.bottom() {
+        let y = v.y + rh * i as f32 - scroll;
+        if y + rh < v.y || y > v.bottom() {
             continue;
         }
-        let r = Rect::new(v.x, y, v.w, ROW_H);
+        let r = Rect::new(v.x, y, v.w, rh);
         match row {
             Row::Head(h) => {
-                let ty = text_y(ui, fhead, y + 4.0, ROW_H - 4.0);
+                let ty = text_y(ui, fhead, y + 4.0, rh - 4.0);
                 ui.c.text_clip(fhead.bold(), r.x + 10.0, ty, r.w - 16.0, t.menu_pop_head_text, &h.to_uppercase());
             }
             Row::Note(n) => {
-                let ty = text_y(ui, fcount, y, ROW_H);
+                let ty = text_y(ui, fcount, y, rh);
                 ui.c.text_clip(fcount.italic(), r.x + 10.0, ty, r.w - 16.0, t.menu_pop_dim, n);
             }
             Row::Plugin(f) => {
@@ -218,7 +234,7 @@ pub fn paint(ui: &mut Ui, s: &State) {
     let cy = text_y(ui, ff, fy, FOOT_H);
     let n = if p.query.trim().is_empty() { format!("{all} plugins") } else { format!("{shown} of {all} plugins") };
     ui.c.text(ff, m.x + 18.0, cy, t.menu_pop_dim, &n);
-    ui.c.text_right(ff, m.right() - 16.0, cy, t.menu_pop_dim, "Enter adds the first  ·  Esc closes");
+    ui.c.text_right(ff, m.right() - 16.0, cy, t.menu_pop_dim, if phone_layout(s) { "Tap a plugin to add it" } else { "Enter adds the first  ·  Esc closes" });
     // The open category's list.
     let (mut side, mut at_side) = (Vec::new(), Vec::new());
     if p.cat.is_some() {
@@ -234,13 +250,15 @@ pub fn paint(ui: &mut Ui, s: &State) {
     let row_of = |list: &[Row], at: &[Option<Rect>]| list.iter().position(|r| matches!(r, Row::Plugin(f) if pk::key(f) == pk::key(&fam))).and_then(|i| at.get(i).copied().flatten());
     let from = if p.fam.as_ref().is_some_and(|f| f.1) { (row_of(&side, &at_side), side_rect(s).0) } else { (row_of(&main, &at_main), m) };
     let (Some(row), boxr) = from else { return };
-    let vh = fam.variants.len() as f32 * ROW_H + 12.0;
-    let x = if boxr.right() + 4.0 + VAR_W <= w { boxr.right() + 4.0 } else { (boxr.x - 4.0 - VAR_W).max(0.0) };
-    let vr = Rect::new(x, (row.y - 6.0).min(h - vh - 4.0).max(0.0), VAR_W, vh);
+    let rh = row_height(s);
+    let vh = (fam.variants.len() as f32 * rh + 12.0).min(main_list(s).h);
+    let vw = if phone_layout(s) { (boxr.w - 12.0).max(180.0) } else { VAR_W };
+    let x = if phone_layout(s) { boxr.x + 6.0 } else if boxr.right() + 4.0 + vw <= w { boxr.right() + 4.0 } else { (boxr.x - 4.0 - vw).max(0.0) };
+    let vr = Rect::new(x, if phone_layout(s) { main_list(s).y } else { (row.y - 6.0).min(h - vh - 4.0).max(0.0) }, vw, vh);
     panel(ui, vr);
     let f = Font::new(17);
     for (i, e) in fam.variants.iter().enumerate() {
-        let r = Rect::new(vr.x + 6.0, vr.y + 6.0 + ROW_H * i as f32, vr.w - 12.0, ROW_H);
+        let r = Rect::new(vr.x + 6.0, vr.y + 6.0 + rh * i as f32, vr.w - 12.0, rh);
         let hov = ui.hit(r, Action::Picker(PickAct::Variant(i)), format!("Add {}", e.label));
         if hov {
             ui.c.fill_rrect(r, 4.0, t.menu_pop_hi);
@@ -248,7 +266,7 @@ pub fn paint(ui: &mut Ui, s: &State) {
         if i == fam.pick {
             ui.c.fill_circle(r.x + 12.0, r.cy(), 3.0, gold);
         }
-        let ty = text_y(ui, f, r.y, ROW_H);
+        let ty = text_y(ui, f, r.y, rh);
         ui.c.text_clip(f, r.x + 24.0, ty, r.w - 30.0, t.menu_pop_text, fam.variant_label(e));
     }
 }

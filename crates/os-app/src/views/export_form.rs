@@ -33,7 +33,12 @@ const ITEM_H: f32 = 20.0;
 
 /// Paints form `f` of dialog `m`.
 pub fn paint(ui: &mut Ui, s: &State, m: &Modal, f: &ExportForm) {
-    let r = place(s, m, W, H);
+    // Keep the measured desktop layout; on a narrow phone, stack the same groups in one
+    // column so every control remains visible and large enough to tap.
+    let phone = s.screen.0 < W + 16.0;
+    let w = if phone { (s.screen.0 - 16.0).max(300.0).min(W) } else { W };
+    let h = if phone { 753.0 } else { H };
+    let r = place(s, m, w, h);
     frame(ui, r, if f.to_clip { crate::pattern_render::TITLE } else { ef::TITLE });
     let t = ui.t;
     let font = Font::new(13);
@@ -43,25 +48,40 @@ pub fn paint(ui: &mut Ui, s: &State, m: &Modal, f: &ExportForm) {
     let g = Rect::new(r.x + 8.0, r.y + TOP, r.w - 16.0, FILE_H);
     section(ui, g, "File");
     let bx = g.x + 80.0;
-    let name = Rect::new(bx, g.y + 26.0, 320.0, 24.0);
+    let name_w = if phone { (g.w - 160.0).max(80.0) } else { 320.0 };
+    let name = Rect::new(bx, g.y + 26.0, name_w.min(g.right() - 12.0 - bx).max(80.0), 24.0);
     label(ui, g.x + 12.0, (name.cy() - lh / 2.0).round(), "Name", true);
     field(ui, name, &f.name, true, DHit::Form(FHit::Field(0)), "The files' name (each format adds its extension)");
     let ext: Vec<&str> = f.o.ticked().map(|i| crate::export::EXTENSIONS[i]).collect();
-    ui.c.text(font, name.right() + 8.0, (name.cy() - lh / 2.0).round(), t.text_dim, &format!(".{}", ext.join(" .")));
+    let ex = name.right() + 8.0;
+    ui.c.text_clip(font, ex, (name.cy() - lh / 2.0).round(), (g.right() - 8.0 - ex).max(0.0), t.text_dim, &format!(".{}", ext.join(" .")));
     let folder = Rect::new(g.right() - 12.0 - 26.0, g.y + 54.0, 26.0, 24.0);
     let fy = (folder.cy() - lh / 2.0).round();
     label(ui, g.x + 12.0, fy, "Folder", true);
     ui.c.text_clip(font, bx, fy, folder.x - 8.0 - bx, t.text_dim, &f.folder.display().to_string());
     tool(ui, folder, Icon::Folder, DHit::Form(FHit::Folder), "Choose the folder the files go to", true);
-    // The columns.
-    let cw = ((r.w - 16.0 - GAP) / 2.0).floor();
-    let (lx, rx) = (r.x + 8.0, r.x + 8.0 + cw + GAP);
+    // Desktop keeps its two-column layout. Phone screens stack the exact same groups.
     let y1 = g.bottom() + GAP;
-    let y2 = y1 + UPPER_H + GAP;
-    source(ui, f, Rect::new(lx, y1, cw, UPPER_H));
-    quality(ui, f, Rect::new(rx, y1, cw, UPPER_H), &mut boxes);
-    formats(ui, f, Rect::new(lx, y2, cw, LOWER_H), &mut boxes);
-    extras(ui, f, Rect::new(rx, y2, cw, LOWER_H));
+    if phone {
+        let full = Rect::new(r.x + 8.0, y1, r.w - 16.0, UPPER_H);
+        source(ui, f, full);
+        let y2 = full.bottom() + GAP;
+        let quality_box = Rect::new(r.x + 8.0, y2, r.w - 16.0, UPPER_H);
+        quality(ui, f, quality_box, &mut boxes);
+        let y3 = quality_box.bottom() + GAP;
+        let formats_box = Rect::new(r.x + 8.0, y3, r.w - 16.0, LOWER_H);
+        formats(ui, f, formats_box, &mut boxes);
+        let y4 = formats_box.bottom() + GAP;
+        extras(ui, f, Rect::new(r.x + 8.0, y4, r.w - 16.0, LOWER_H));
+    } else {
+        let cw = ((r.w - 16.0 - GAP) / 2.0).floor();
+        let (lx, rx) = (r.x + 8.0, r.x + 8.0 + cw + GAP);
+        let y2 = y1 + UPPER_H + GAP;
+        source(ui, f, Rect::new(lx, y1, cw, UPPER_H));
+        quality(ui, f, Rect::new(rx, y1, cw, UPPER_H), &mut boxes);
+        formats(ui, f, Rect::new(lx, y2, cw, LOWER_H), &mut boxes);
+        extras(ui, f, Rect::new(rx, y2, cw, LOWER_H));
+    }
     bottom(ui, r, f);
     if let Some(&(k, b)) = boxes.iter().find(|(k, _)| f.list == Some(*k)) {
         let (items, now) = f.list_items(k);
