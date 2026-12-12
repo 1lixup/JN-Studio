@@ -85,7 +85,7 @@ pub fn run(app: AndroidApp) {
     // project's channels play them from: a phone has no other samples to load, and Play with no
     // notes or samples is silent (the metronome would be the only sound).
     if let Some(user) = os_paths::user_dir() {
-        extract_kit(&app, &user.join("Sounds").join("Mango Kit"));
+        extract_kit(&app, &user.join("Sounds").join("TRIA Starter Kit"));
     }
     crate::log_panics();
     // The back button's last step (`App::key`'s Escape arm) asks the activity to finish: keep its
