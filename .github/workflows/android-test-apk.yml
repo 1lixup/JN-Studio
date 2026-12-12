@@ -30,7 +30,7 @@ jobs:
         with:
           name: JN-Studio-Android-APKs
           path: |
-            Mango-Studio-android-arm64.apk
-            Mango-Studio-android-arm32.apk
+            JN-Studio-android-arm64.apk
+            JN-Studio-android-arm32.apk
           if-no-files-found: error
           retention-days: 14
