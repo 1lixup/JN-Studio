@@ -16,6 +16,9 @@ use crate::app::{Action, State, Ui};
 use crate::icons::{self, Icon};
 
 /// Row pitch and indent per depth level (spec: ui/browser.md §2).
+#[cfg(target_os = "android")]
+pub const ROW_H: f32 = 30.0;
+#[cfg(not(target_os = "android"))]
 pub const ROW_H: f32 = 23.0;
 const INDENT: f32 = 13.0;
 /// Top of the list area.
