@@ -1766,11 +1766,11 @@ impl App {
             let name = path.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned());
             let saved = if v.trim().is_empty() { "an older version".to_string() } else { format!("version {}", v.trim()) };
             let rest = format!(
-                " yet.\n\nIt was saved by {saved}. Mango Studio reads projects saved by version {} or later.\n\nOpen the \
+                " yet.\n\nIt was saved by {saved}. JN Studio reads projects saved by version {} or later.\n\nOpen the \
                  project in version 24.2 or later, save it again, then open the new copy here.",
                 os_flp::project::legacy::OLDEST
             );
-            self.tell(crate::dialog::Kind::Info, "Project not supported yet", crate::dialog::spans(&["Mango Studio cannot open ", &name, &rest]));
+            self.tell(crate::dialog::Kind::Info, "Project not supported yet", crate::dialog::spans(&["JN Studio cannot open ", &name, &rest]));
         }
         match result {
             Ok((file, project)) => {
@@ -14642,7 +14642,7 @@ mod tests {
                 (Kind::Question, "Confirm", spans(&["Save the changes to ", "Demo.flp", " before closing?"]), &[Answer::Yes, Answer::No, Answer::Cancel][..], "question"),
                 (Kind::Warning, "Confirm save as", spans(&["", "Demo.flp", " already exists.\nDo you want to replace it?"]), &[Answer::Yes, Answer::No][..], "warning"),
                 (Kind::Error, "Error", spans(&["The file doesn't exist or has been moved."]), &[Answer::Ok][..], "error"),
-                (Kind::Info, "Project not supported yet", spans(&["Mango Studio cannot open ", "Old.flp", " yet.\n\nIt was saved by version 12.3. Mango Studio reads projects saved by version 20 or later."]), &[Answer::Ok][..], "info"),
+                (Kind::Info, "Project not supported yet", spans(&["JN Studio cannot open ", "Old.flp", " yet.\n\nIt was saved by version 12.3. JN Studio reads projects saved by version 20 or later."]), &[Answer::Ok][..], "info"),
             ] {
                 let mut m = Msg::new(kind, title, text, buttons, Then::Nothing);
                 // As in the app, the replace question starts on No.
