@@ -7,7 +7,6 @@ package dev.apikun.mangostudio;
 import android.app.NativeActivity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -63,17 +62,14 @@ public class MainActivity extends NativeActivity {
     }
 
     /**
-     * The app saves in the public Documents ({@code Documents/Mango Studio}), which a file manager
+     * The app saves in the public Documents ({@code Documents/TRIA}), which a file manager
      * reaches on every device — the install's private /data folder many devices hide does not.
      * Writing there on Android 11+ needs the All-files-access grant, a switch in the system's
-     * settings: once per install this opens that page (one toggle) at the launch, and the native
-     * side moves the user folder over when it finds the grant on. A device that never grants it
-     * keeps the app on the private folder, which works but stays hidden.
+     * settings. If the user has not granted it yet, open that page again on the next launch rather
+     * than permanently remembering a denial: without the grant the file dialog can only see the
+     * app-private folder and cannot import the user's instrumentals or drum kits.
      */
     private void askForAllFiles() {
-        // The in-app file browser reads shared folders directly. If the user skipped or denied
-        // the special Android 11+ grant on an earlier launch, ask again: a one-time marker left
-        // the browser permanently unable to enter Downloads/Music on the next launch.
         if (Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager()) {
             return;
         }
@@ -87,28 +83,6 @@ public class MainActivity extends NativeActivity {
                 startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
             } catch (Exception ignored) {
             }
-        }
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        if (Build.VERSION.SDK_INT < 30) {
-            return;
-        }
-        // Native Rust startup chooses its user folder once. If the user grants All files access
-        // in Android Settings, recreate the NativeActivity so startup can switch from private
-        // /data storage to shared Documents/Downloads/Music immediately.
-        SharedPreferences prefs = getPreferences(MODE_PRIVATE);
-        boolean granted = Environment.isExternalStorageManager();
-        boolean wasGranted = prefs.getBoolean("storage-grant-active", false);
-        if (granted && !wasGranted) {
-            prefs.edit().putBoolean("storage-grant-active", true).apply();
-            recreate();
-            return;
-        }
-        if (!granted && wasGranted) {
-            prefs.edit().putBoolean("storage-grant-active", false).apply();
         }
     }
 
