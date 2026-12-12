@@ -933,6 +933,8 @@ pub enum Drag {
     PianoSplit { dy: f32, top: f32, h: f32 },
     /// The browser's splitter: `dx` = grab offset from the browser's right edge (spec: ui/browser.md §9).
     BrowserSplit { dx: f32 },
+    /// One-finger vertical swipe in the docked Browser list (Android touch scrolling).
+    BrowserScroll { y0: f32, scroll0: f32 },
     /// Monitor debug panel slider.
     MonParam(usize),
     /// Cable physics debug panel slider.
@@ -6072,6 +6074,11 @@ impl App {
                     }
                 }
                 Drag::BrowserSplit { dx } => self.browser_split_drag(x - dx),
+                Drag::BrowserScroll { y0, scroll0 } => {
+                    let max = crate::views::browser::max_scroll(&self.state);
+                    self.state.browser_scroll = (scroll0 - (y - y0)).clamp(0.0, max);
+                    self.invalidate();
+                }
                 Drag::SongPosHold { .. } => {}
                 Drag::PrefSlider { label, x: x0, w } => self.pref_slider_drag(label, x0, w),
                 Drag::Ppi { x0, n0 } => self.ppi_set(crate::ppi::dragged(n0, x - x0, self.px_scale)),
@@ -6365,6 +6372,12 @@ impl App {
             self.close_song_info();
         }
         self.pressed = action.clone();
+        // The empty Browser list is a touch scroll surface: dragging it must scroll rather than
+        // activate a nearby folder row. A stationary tap remains harmless.
+        if action == Some(Action::BrowserList) {
+            self.drag = Some(Drag::BrowserScroll { y0: y, scroll0: self.state.browser_scroll });
+            return;
+        }
         self.armed = None;
         self.armed_right = None;
         // A dialog takes every click (spec: ui/dialogs.md §3).
