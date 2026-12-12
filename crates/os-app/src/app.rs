@@ -6087,7 +6087,11 @@ impl App {
                     }
                 }
                 Drag::BrowserSplit { dx } => self.browser_split_drag(x - dx),
-                Drag::BrowserScroll { y0, scroll0 } => {,                    let max = crate::views::browser::max_scroll(&self.state);,                    self.state.browser_scroll = (scroll0 - (y - y0)).clamp(0.0, max);,                    self.invalidate();,                }
+                Drag::BrowserScroll { y0, scroll0 } => {
+                    let max = crate::views::browser::max_scroll(&self.state);
+                    self.state.browser_scroll = (scroll0 - (y - y0)).clamp(0.0, max);
+                    self.invalidate();
+                }
                 Drag::SongPosHold { .. } => {}
                 Drag::PrefSlider { label, x: x0, w } => self.pref_slider_drag(label, x0, w),
                 Drag::Ppi { x0, n0 } => self.ppi_set(crate::ppi::dragged(n0, x - x0, self.px_scale)),
@@ -6341,7 +6345,14 @@ impl App {
             || self.info_editing()
             || self.folder_cell_editing()
             || self.name_editing()
-            || self.state.dialogs.iter().any(|d| match &d.body {,                crate::dialog::Body::File(f) => f.editing,,                crate::dialog::Body::Project(crate::project_forms::Form::Rename(_),                    | crate::project_forms::Form::Save(_),                    | crate::project_forms::Form::Export(_)) => true,,                _ => false,
+            || self.state.dialogs.iter().any(|d| match &d.body {
+                crate::dialog::Body::File(f) => f.editing,
+                crate::dialog::Body::Project(
+                    crate::project_forms::Form::Rename(_)
+                    | crate::project_forms::Form::Save(_)
+                    | crate::project_forms::Form::Export(_)
+                ) => true,
+                _ => false,
             })
     }
 
@@ -14249,7 +14260,8 @@ mod tests {
         let r = hit_rect(&app, &Action::Settings(SAct::Check("Pickup (takeover mode)")));
         click(&mut app, &mut c, r);
         assert_eq!(app.state.message.as_deref(), Some("Pickup (takeover mode): on"));
-        assert!(app.hits.iter().any(|h| h.action == Action::Settings(SAct::Body) && h.hint == "TRIA has no MIDI scripts"));,        assert!(app.hits.iter().any(|h| h.action == Action::Settings(SAct::Body) && h.hint == "TRIA has no playlist performance mode"));
+        assert!(app.hits.iter().any(|h| h.action == Action::Settings(SAct::Body) && h.hint == "TRIA has no MIDI scripts"));
+        assert!(app.hits.iter().any(|h| h.action == Action::Settings(SAct::Body) && h.hint == "TRIA has no playlist performance mode"));
         let r = hit_rect(&app, &Action::Settings(SAct::Tab(PROJECT)));
         click(&mut app, &mut c, r);
         assert!(app.hits.iter().any(|h| matches!(h.action, Action::Settings(SAct::Combo("Ask for data folder", ..)))), "Ask for data folder works");
