@@ -1667,7 +1667,7 @@ impl App {
             }
             if let FxReq::Create { index, .. } = r {
                 if !self.plugins.effect_ready(index) {
-                    let name = self.plugins.effects.get(index).map(|a| a.desc.name.clone()).unwrap_or_default();
+                    let name = self.plugins.effects.get(index).map(|a| crate::plugin_db::display_name(&a.desc.name)).unwrap_or_default();
                     let msg = format!("Trying {name} before its first load...");
                     if self.state.message.as_deref() != Some(msg.as_str()) {
                         self.state.message = Some(msg);
