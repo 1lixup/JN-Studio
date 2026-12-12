@@ -2018,9 +2018,9 @@ pub(crate) fn run_from(mut builder: winit::event_loop::EventLoopBuilder<()>, pat
         if let Some(Err(e)) = crate::templates::root().map(|r| crate::templates::ensure_starter(&r)) {
             eprintln!("[templates] the Starter kit was not made: {e}");
         }
-        // The Mango Kit: eighteen drum sounds made from maths, written once and listed in the Browser.
+        // The TRIA Starter Kit: eighteen synthesized drum sounds, completed around the six bundled starter samples.
         if let Some(Err(e)) = os_paths::user_dir().map(|r| crate::sound_kit::offer(&mut app.state, &r)) {
-            eprintln!("[sound kit] the Mango Kit was not made: {e}");
+            eprintln!("[sound kit] the TRIA Starter Kit could not be completed: {e}");
         }
         // The Mango Pack: Virtuosity Drums' one-shots (CC0; assets/samples/mango-pack/PROVENANCE.md), written once and
         // listed in the Browser.
