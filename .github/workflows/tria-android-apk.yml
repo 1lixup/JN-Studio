@@ -45,6 +45,9 @@ jobs:
           grep -q '@drawable/tria' android/app/src/main/AndroidManifest.xml
           test -s android/app/src/main/res/drawable/tria.xml
           grep -q 'Documents/TRIA User' crates/os-app/src/mobile.rs
+          ! grep -q 'Mango Studio' crates/os-app/src/menu_bar.rs crates/os-app/src/views/toolbar.rs
+          ! grep -q 'Mango Pack' crates/os-app/src/sample_pack.rs crates/os-app/src/main_body.rs
+          grep -q 'TRIA {} (pre-alpha)' crates/os-app/src/app.rs
 
       - name: Build and verify both Android APKs
         run: tools/android-dist.sh
