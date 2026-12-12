@@ -1,0 +1,53 @@
+name: TRIA Android APK
+
+on:
+  push:
+    branches: [tria-android-integrated]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tria-android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  android:
+    name: Build and verify TRIA APKs (arm64 + arm32)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install native dependencies and Android NDK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libclang-dev
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.1.13356709" >/dev/null
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build and verify both Android APKs
+        run: tools/android-dist.sh
+
+      - name: Upload installable APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: TRIA-Android-APKs
+          path: |
+            TRIA-android-arm64.apk
+            TRIA-android-arm32.apk
+          if-no-files-found: error
+          retention-days: 14
