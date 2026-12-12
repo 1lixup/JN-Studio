@@ -381,6 +381,10 @@ pub fn resize_zones(ui: &mut Ui, s: &State, win: Win, r: Rect) {
         return;
     }
     use crate::app::{EDGE_B, EDGE_L, EDGE_R, EDGE_T};
+    // Android fingers need a generous edge target; desktop keeps the pixel-accurate handles.
+    #[cfg(target_os = "android")]
+    let (o, n, c) = (6.0, 8.0, 18.0);
+    #[cfg(not(target_os = "android"))]
     let (o, n, c) = (3.0, 2.0, 8.0);
     let hint = "Drag to resize";
     let (x0, x1, y0, y1) = (r.x, r.right(), r.y, r.bottom());
