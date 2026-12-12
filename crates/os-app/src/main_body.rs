@@ -285,10 +285,6 @@ pub(crate) fn gui_scale(system: f64) -> f64 {
     let choice = prefs::choice(&prefs::MAIN_GUI_SCALING);
     if choice == "Auto" {
         let density = auto_density(f64::from(SCREEN_H.load(std::sync::atomic::Ordering::Relaxed)));
-        // Android phones need a denser workspace than the desktop defaults: keep the complete
-        // studio usable on a handset instead of drawing desktop-sized controls.
-        #[cfg(target_os = "android")]
-        let density = density * 0.72;
         return system * density;
     }
     let pct = choice.strip_suffix('%').and_then(|p| p.parse::<f64>().ok());
