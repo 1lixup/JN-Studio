@@ -609,18 +609,22 @@ impl App {
                 let Some(f) = self.top_file() else { return };
                 let out = match h {
                     DHit::Back => {
+                        f.editing = false;
                         f.go_back();
                         Outcome::Stay
                     }
                     DHit::Up => {
+                        f.editing = false;
                         f.up();
                         Outcome::Stay
                     }
                     DHit::NewFolder => {
+                        f.editing = false;
                         f.new_folder();
                         Outcome::Stay
                     }
                     DHit::PathField => {
+                        f.editing = true;
                         if f.focus != Focus::Path {
                             f.focus = Focus::Path;
                             f.path.select_all();
@@ -628,27 +632,32 @@ impl App {
                         Outcome::Stay
                     }
                     DHit::NameField => {
+                        f.editing = true;
                         f.focus = Focus::Name;
                         f.list_focus = false;
                         Outcome::Stay
                     }
                     DHit::Place(i) => {
+                        f.editing = false;
                         if let Some(p) = f.places.get(i).map(|p| p.path.clone()) {
                             f.go(p);
                         }
                         Outcome::Stay
                     }
-                    DHit::Row(i) => f.click_row(i),
+                    DHit::Row(i) => { f.editing = false; f.click_row(i) }
                     DHit::Header(by) => {
+                        f.editing = false;
                         f.sort_by(by);
                         Outcome::Stay
                     }
                     DHit::List => {
+                        f.editing = false;
                         f.sel = None;
                         f.list_focus = false;
                         Outcome::Stay
                     }
                     DHit::Bar => {
+                        f.editing = false;
                         let v = f.view.get();
                         let total = f.entries.len() as f32 * ROW_H;
                         let ratio = if v.h > 0.0 { total / v.h } else { 0.0 };
@@ -657,14 +666,17 @@ impl App {
                         Outcome::Stay
                     }
                     DHit::Filter => {
+                        f.editing = false;
                         f.filter_open = !f.filter_open;
                         Outcome::Stay
                     }
                     DHit::FilterItem(i) => {
+                        f.editing = false;
                         f.set_filter(i);
                         Outcome::Stay
                     }
                     DHit::Accept if f.focus == Focus::Path => {
+                        f.editing = false;
                         f.path_enter();
                         Outcome::Stay
                     }
