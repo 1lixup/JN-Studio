@@ -163,30 +163,35 @@ pub fn draw_stroke(cv: &mut Canvas, icon: Icon, r: Rect, c: Color, width: f32) {
     cv.icon_stroke(shape(icon), r, c, width);
 }
 
-/// Lemon Studio logo (greyscale mark, `logo.rs`) in one tint, fitted into a circle of radius `r`.
+/// The TRIA three-stripe mark, in one tint, fitted into a circle of radius `r`.
 pub fn logo(cv: &mut Canvas, cx: f32, cy: f32, r: f32, c: Color) {
-    use crate::logo::{PATHS, VIEW_H, VIEW_W};
-    let k = 2.0 * r / VIEW_W.max(VIEW_H);
-    let (ox, oy) = (cx - VIEW_W * k / 2.0, cy - VIEW_H * k / 2.0);
+    const BARS: [&str; 3] = [
+        "M 66 374 L 164 142 L 246 143 L 148 374 Z",
+        "M 184 374 L 282 142 L 364 143 L 266 374 Z",
+        "M 302 374 L 400 142 L 482 143 L 384 374 Z",
+    ];
+    let k = 2.0 * r / 512.0;
+    let (ox, oy) = (cx - r, cy - r);
     let mut g = Glyph::new();
-    for d in PATHS {
+    for d in BARS {
         g.commands(d, ox, oy, k, None);
     }
     cv.glyph(c, &g);
 }
 
-/// The full-colour Mango Studio logo, as the app icon draws it, fitted into a circle of radius `r`: the badge with its
-/// grey rim, the stem, the mango's skin, the three bars and the leaf.
+/// The full-colour TRIA mark: two silver-grey stripes and one orange stripe on black.
 pub fn logo_colour(cv: &mut Canvas, cx: f32, cy: f32, r: f32) {
-    use crate::logo::{CENTER, RECORD, RIND, SLICES, VIEW_H, VIEW_W};
-    cv.fill_circle(cx, cy, r, Color::rgb(0x4f555b));
-    // The badge a little inside the rim.
-    let k = 2.0 * r * 0.94 / VIEW_W.max(VIEW_H);
-    let (ox, oy) = (cx - VIEW_W * k / 2.0, cy - VIEW_H * k / 2.0);
-    let parts = [(RECORD, 0x141414), (CENTER, 0x6b3e1f), (RIND, 0xf2711c), (SLICES[0], 0xffb02e), (SLICES[1], 0xffc35c), (SLICES[2], 0xffd27a), (SLICES[3], 0x5cb85c)];
-    for (d, c) in parts {
+    const BARS: [(&str, u32); 3] = [
+        ("M 66 374 L 164 142 L 246 143 L 148 374 Z", 0xE6E7EA),
+        ("M 184 374 L 282 142 L 364 143 L 266 374 Z", 0x777B83),
+        ("M 302 374 L 400 142 L 482 143 L 384 374 Z", 0xFF6A00),
+    ];
+    cv.fill_circle(cx, cy, r, Color::rgb(0x101114));
+    let k = 2.0 * r * 0.94 / 512.0;
+    let (ox, oy) = (cx - r * 0.94, cy - r * 0.94);
+    for (d, colour) in BARS {
         let mut g = Glyph::new();
         g.commands(d, ox, oy, k, None);
-        cv.glyph(Color::rgb(c), &g);
+        cv.glyph(Color::rgb(colour), &g);
     }
 }
