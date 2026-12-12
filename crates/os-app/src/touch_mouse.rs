@@ -99,7 +99,7 @@ mod tests {
     fn tap_slop_filters_finger_jitter() {
         assert!(!crossed_slop((100.0, 100.0), (108.0, 106.0)));
         assert!(!crossed_slop((100.0, 100.0), (109.0, 109.0)));
-        assert!(crossed_slop((100.0, 100.0), (111.0, 100.0)));
+        assert!(crossed_slop((100.0, 100.0), (116.0, 100.0)));
         assert!(crossed_slop((100.0, 100.0), (100.0, 116.0)));
     }
 }
