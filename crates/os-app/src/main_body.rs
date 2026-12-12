@@ -274,7 +274,12 @@ fn auto_density(h: f64) -> f64 {
 pub(crate) fn gui_scale(system: f64) -> f64 {
     let choice = prefs::choice(&prefs::MAIN_GUI_SCALING);
     if choice == "Auto" {
-        let density = auto_density(f64::from(SCREEN_H.load(std::sync::atomic::Ordering::Relaxed)));,        // Android phones need a denser workspace than the desktop defaults: keep the complete,        // studio usable on a handset instead of drawing desktop-sized controls.,        #[cfg(target_os = "android")],        let density = density * 0.72;,        return system * density;
+        let density = auto_density(f64::from(SCREEN_H.load(std::sync::atomic::Ordering::Relaxed)));
+        // Android phones need a denser workspace than the desktop defaults: keep the complete
+        // studio usable on a handset instead of drawing desktop-sized controls.
+        #[cfg(target_os = "android")]
+        let density = density * 0.72;
+        return system * density;
     }
     let pct = choice.strip_suffix('%').and_then(|p| p.parse::<f64>().ok());
     pct.map_or(system, |p| p / 100.0)
@@ -600,7 +605,10 @@ impl ApplicationHandler for Shell {
             .with_inner_size(LogicalSize::new(1920.0, 1080.0))
 
             .with_maximized(true);
-        // Desktop layouts still require their established minimum size. Android must be allowed to use,        // the actual phone viewport rather than requesting a desktop-sized minimum window.,        #[cfg(not(target_os = "android"))],        let attrs = attrs.with_min_inner_size(LogicalSize::new(1024.0, 600.0));
+        // Desktop layouts still require their established minimum size. Android must be allowed to use
+        // the actual phone viewport rather than requesting a desktop-sized minimum window.
+        #[cfg(not(target_os = "android"))]
+        let attrs = attrs.with_min_inner_size(LogicalSize::new(1024.0, 600.0));
         // macOS: the restored size (the window's size once un-maximized) fits the screen; a Mac's screen is often
         // smaller than 1920 x 1080 points, and AppKit would leave the window hanging off it.
         #[cfg(target_os = "macos")]
@@ -1958,13 +1966,20 @@ mod tests {
         prefs::set_choice(&prefs::MAIN_GUI_SCALING, 0);
     }
 
-    /// Auto scaling on desktop (spec: ui/ui-scaling.md §1): FL's density on larger monitors.,    #[cfg(not(target_os = "android"))]
+    /// Auto scaling on desktop (spec: ui/ui-scaling.md §1): FL's density on larger monitors.
+    #[cfg(not(target_os = "android"))]
     #[test]
     fn auto_scaling_follows_the_monitor_height() {
         let got: Vec<f64> = [0.0, 768.0, 1080.0, 1260.0, 1440.0, 2160.0].map(auto_density).to_vec();
         assert_eq!(got, [1.0, 1.0, 1.0, 0.925, 0.85, 0.85]);
     }
-,    /// Android Auto cancels the density-independent window scale so the 1920 x 1080 UI canvas fits the phone screen.,    #[cfg(target_os = "android")],    #[test],    fn auto_scaling_fits_the_android_canvas() {,        let got: Vec<f64> = [0.0, 240.0, 360.0, 540.0, 720.0, 1080.0].map(auto_density).to_vec();,        assert_eq!(got, [1.0, 0.25, 1.0 / 3.0, 0.5, 2.0 / 3.0, 1.0]);,    }
+    /// Android Auto cancels the density-independent window scale so the 1920 x 1080 UI canvas fits the phone screen.
+    #[cfg(target_os = "android")]
+    #[test]
+    fn auto_scaling_fits_the_android_canvas() {
+        let got: Vec<f64> = [0.0, 240.0, 360.0, 540.0, 720.0, 1080.0].map(auto_density).to_vec();
+        assert_eq!(got, [1.0, 0.25, 1.0 / 3.0, 0.5, 2.0 / 3.0, 1.0]);
+    }
 }
 
 /// The app's run: everything from the event loop on, shared by the desktop entry (`main_impl`) and
