@@ -270,7 +270,7 @@ fn auto_density(h: f64) -> f64 {
     }
     #[cfg(target_os = "android")]
     {
-        return (h / 1080.0).clamp(0.25, 1.0);
+        return (h / 720.0).clamp(0.45, 1.0);
     }
     #[cfg(not(target_os = "android"))]
     {
@@ -1984,7 +1984,7 @@ mod tests {
     #[test]
     fn auto_scaling_fits_the_android_canvas() {
         let got: Vec<f64> = [0.0, 240.0, 360.0, 540.0, 720.0, 1080.0].map(auto_density).to_vec();
-        assert_eq!(got, [1.0, 0.25, 1.0 / 3.0, 0.5, 2.0 / 3.0, 1.0]);
+        assert_eq!(got, [1.0, 0.45, 0.5, 0.75, 1.0, 1.0]);
     }
 }
 
