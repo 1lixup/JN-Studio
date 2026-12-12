@@ -947,7 +947,8 @@ pub enum Drag {
     PianoSplit { dy: f32, top: f32, h: f32 },
     /// The browser's splitter: `dx` = grab offset from the browser's right edge (spec: ui/browser.md §9).
     BrowserSplit { dx: f32 },
-    /// One-finger vertical swipe in the docked Browser list (Android touch scrolling).,    BrowserScroll { y0: f32, scroll0: f32 },
+    /// One-finger vertical swipe in the docked Browser list (Android touch scrolling).
+    BrowserScroll { y0: f32, scroll0: f32 },
     /// Monitor debug panel slider.
     MonParam(usize),
     /// Cable physics debug panel slider.
