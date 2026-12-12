@@ -51,7 +51,7 @@ pub fn run(app: AndroidApp) {
     if let Ok(vm) = (unsafe { JavaVM::from_raw(app.vm_as_ptr().cast()) }) {
         let _ = JAVA_VM.set(vm);
     }
-    // The user folder wants to be in the public Documents (`Documents/TRIA`): a file
+    // The user folder wants to be in the public Documents (`Documents/TRIA User`): a file
     // manager reaches it on every device, where the install's private /data folder many devices
     // hide does not — the project saves, the samples and the logs all land somewhere the user can
     // open. It needs the All-files-access grant (Android 11+; `MainActivity` asks for it once per
@@ -183,7 +183,7 @@ fn public_dir() -> Option<std::path::PathBuf> {
     if text.is_empty() {
         return None;
     }
-    let dir = std::path::PathBuf::from(text.into_owned()).join("Documents").join("TRIA");
+    let dir = std::path::PathBuf::from(text.into_owned()).join("Documents").join("TRIA User");
     // The grant is on, but a probe settles it: a device (or its mount) can still refuse the write,
     // and then the app stays on the private folder instead of saving into a folder it cannot read.
     if std::fs::create_dir_all(&dir).is_err() {
