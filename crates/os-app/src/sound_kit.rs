@@ -24,6 +24,28 @@ const RATE: u32 = 44100;
 /// that is there).
 pub fn ensure(root: &Path) -> Result<Option<PathBuf>, String> {
     let dir = FOLDER.iter().fold(root.to_path_buf(), |p, part| p.join(part));
+    // Move the previous visible Mango Kit into the TRIA folder, retaining user-edited samples.
+    let legacy = root.join("Sounds").join("Mango Kit");
+    if legacy.is_dir() {
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let mut complete = true;
+        for entry in std::fs::read_dir(&legacy).map_err(|e| e.to_string())? {
+            let entry = entry.map_err(|e| e.to_string())?;
+            if !entry.file_type().map_err(|e| e.to_string())?.is_file() {
+                complete = false;
+                continue;
+            }
+            let original = entry.file_name().to_string_lossy().into_owned();
+            let clean = original.strip_prefix("Mango ").unwrap_or(&original);
+            let target = dir.join(clean);
+            if !target.exists() && std::fs::copy(entry.path(), &target).is_err() {
+                complete = false;
+            }
+        }
+        if complete {
+            std::fs::remove_dir_all(&legacy).map_err(|e| e.to_string())?;
+        }
+    }
     if prefs::text(KEY).is_some() {
         return Ok(None);
     }
@@ -48,12 +70,24 @@ pub fn ensure(root: &Path) -> Result<Option<PathBuf>, String> {
 /// Starts with the kit in the Browser: made now (`ensure`), its folder is added to the Browser's folders under its
 /// name and the list is kept. The list's order is the user's: the kit goes last.
 pub fn offer(s: &mut crate::app::State, root: &Path) -> Result<(), String> {
+    let legacy = root.join("Sounds").join("Mango Kit");
+    if !legacy.exists() {
+        s.browser_folders.retain(|p| p != &legacy);
+        s.browser_names.remove(&legacy);
+    }
     if let Some(dir) = ensure(root)? {
         if !s.browser_folders.contains(&dir) {
             s.browser_folders.push(dir.clone());
         }
         s.browser_names.insert(dir, BROWSER_NAME.into());
         crate::browser::save_folders(s);
+    } else {
+        let dir = FOLDER.iter().fold(root.to_path_buf(), |p, part| p.join(part));
+        if dir.exists() && !s.browser_folders.contains(&dir) {
+            s.browser_folders.push(dir.clone());
+            s.browser_names.insert(dir, BROWSER_NAME.into());
+            crate::browser::save_folders(s);
+        }
     }
     Ok(())
 }
