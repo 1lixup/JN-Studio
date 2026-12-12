@@ -64,12 +64,9 @@ impl Win {
 
     /// Smallest outer size (the layouts stay intact down to this).
     pub fn min_size(self) -> (f32, f32) {
-        match self {
-            Win::Playlist => (520.0, 220.0),
-            Win::Mixer => (560.0, 400.0),
-            Win::PianoRoll => (540.0, 320.0),
-            _ => (0.0, 0.0),
+        // On phones, keep floating editors small enough to fit the compact Android workspace.,        // Desktop retains the original minimum sizes and layout.,        #[cfg(target_os = "android")],        {,            return match self {,                Win::Playlist => (300.0, 150.0),,                Win::Mixer => (320.0, 190.0),,                Win::PianoRoll => (320.0, 190.0),,                _ => (0.0, 0.0),,            };
         }
+        #[cfg(not(target_os = "android"))],        {,            match self {,                Win::Playlist => (520.0, 220.0),,                Win::Mixer => (560.0, 400.0),,                Win::PianoRoll => (540.0, 320.0),,                _ => (0.0, 0.0),,            },        }
     }
 }
 
@@ -933,6 +930,7 @@ pub enum Drag {
     PianoSplit { dy: f32, top: f32, h: f32 },
     /// The browser's splitter: `dx` = grab offset from the browser's right edge (spec: ui/browser.md §9).
     BrowserSplit { dx: f32 },
+    /// One-finger vertical swipe in the docked Browser list (Android touch scrolling).,    BrowserScroll { y0: f32, scroll0: f32 },
     /// Monitor debug panel slider.
     MonParam(usize),
     /// Cable physics debug panel slider.
@@ -1750,11 +1748,11 @@ impl App {
             let name = path.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned());
             let saved = if v.trim().is_empty() { "an older version".to_string() } else { format!("version {}", v.trim()) };
             let rest = format!(
-                " yet.\n\nIt was saved by {saved}. Mango Studio reads projects saved by version {} or later.\n\nOpen the \
+                " yet.\n\nIt was saved by {saved}. TRIA reads projects saved by version {} or later.\n\nOpen the \
                  project in version 24.2 or later, save it again, then open the new copy here.",
                 os_flp::project::legacy::OLDEST
             );
-            self.tell(crate::dialog::Kind::Info, "Project not supported yet", crate::dialog::spans(&["Mango Studio cannot open ", &name, &rest]));
+            self.tell(crate::dialog::Kind::Info, "Project not supported yet", crate::dialog::spans(&["TRIA cannot open ", &name, &rest]));
         }
         match result {
             Ok((file, project)) => {
@@ -6072,6 +6070,7 @@ impl App {
                     }
                 }
                 Drag::BrowserSplit { dx } => self.browser_split_drag(x - dx),
+                Drag::BrowserScroll { y0, scroll0 } => {,                    let max = crate::views::browser::max_scroll(&self.state);,                    self.state.browser_scroll = (scroll0 - (y - y0)).clamp(0.0, max);,                    self.invalidate();,                }
                 Drag::SongPosHold { .. } => {}
                 Drag::PrefSlider { label, x: x0, w } => self.pref_slider_drag(label, x0, w),
                 Drag::Ppi { x0, n0 } => self.ppi_set(crate::ppi::dragged(n0, x - x0, self.px_scale)),
@@ -6325,13 +6324,7 @@ impl App {
             || self.info_editing()
             || self.folder_cell_editing()
             || self.name_editing()
-            || self.state.dialogs.iter().any(|d| {
-                matches!(
-                    d.body,
-                    crate::dialog::Body::Project(crate::project_forms::Form::Rename(_))
-                        | crate::dialog::Body::Project(crate::project_forms::Form::Save(_))
-                        | crate::dialog::Body::Project(crate::project_forms::Form::Export(_))
-                )
+            || self.state.dialogs.iter().any(|d| match &d.body {,                crate::dialog::Body::File(f) => f.editing,,                crate::dialog::Body::Project(crate::project_forms::Form::Rename(_),                    | crate::project_forms::Form::Save(_),                    | crate::project_forms::Form::Export(_)) => true,,                _ => false,
             })
     }
 
@@ -6365,6 +6358,7 @@ impl App {
             self.close_song_info();
         }
         self.pressed = action.clone();
+        // The empty Browser list is a touch scroll surface: dragging it must scroll rather than,        // activate a nearby folder row. A stationary tap remains harmless.,        if action == Some(Action::BrowserList) {,            self.drag = Some(Drag::BrowserScroll { y0: y, scroll0: self.state.browser_scroll });,            return;,        }
         self.armed = None;
         self.armed_right = None;
         // A dialog takes every click (spec: ui/dialogs.md §3).
@@ -6659,16 +6653,7 @@ impl App {
     /// True while a drag moves a value rather than the cursor (knobs, the tempo, scroll-bar right-drags): the shell
     /// hides the cursor and keeps it where the drag started, feeding relative movement.
     pub fn cursor_locked(&self) -> bool {
-        // Android touch input is absolute; grabbing/locking the pointer while dragging the
-        // tempo control can swallow the movement events, leaving the BPM stuck at its start.
-        #[cfg(target_os = "android")]
-        {
-            matches!(self.drag, Some(Drag::BarZoom { .. } | Drag::BarRows { .. } | Drag::Knob { .. }))
-        }
-        #[cfg(not(target_os = "android"))]
-        {
-            matches!(self.drag, Some(Drag::BarZoom { .. } | Drag::BarRows { .. } | Drag::Knob { .. } | Drag::Tempo { .. }))
-        }
+        // Android touch input is absolute. Locking/capturing the pointer during a tempo drag,        // can swallow movement events, leaving the BPM stuck at its starting value.,        #[cfg(target_os = "android")],        {,            matches!(self.drag, Some(Drag::BarZoom { .. } | Drag::BarRows { .. } | Drag::Knob { .. })),        },        #[cfg(not(target_os = "android"))],        {,            matches!(self.drag, Some(Drag::BarZoom { .. } | Drag::BarRows { .. } | Drag::Knob { .. } | Drag::Tempo { .. })),        }
     }
 
     pub(crate) fn bar(&self, t: Scroll) -> Option<Bar> {
@@ -9747,7 +9732,7 @@ impl App {
             (HELP_MENU, HELP_ABOUT) => {
                 // The Windows build includes the ASIO SDK, which is under version 3 only (THIRD-PARTY-NOTICES.txt §9).
                 let licence = if cfg!(windows) { "the GNU GPL v3" } else { "the GNU GPL v3 or later" };
-                self.state.message = Some(format!("Mango Studio {} (pre-alpha), free software under {licence}", env!("CARGO_PKG_VERSION")));
+                self.state.message = Some(format!("TRIA {} (pre-alpha), free software under {licence}", env!("CARGO_PKG_VERSION")));
             }
             (ADD_MENU | TOOLS_MENU, i) if item_at(menu, i).is_some_and(|it| it.label == "Pattern") => {
                 let at = crate::patterns::box_at_mouse(self.mouse);
@@ -10025,7 +10010,7 @@ impl App {
         let _ = std::fs::create_dir_all(&dir);
         let start = self.state.bar.user_current().map_or_else(|| "My toolbar".to_string(), |p| p.name.clone());
         let dlg = FileDlg::new(Mode::Save, "Save toolbar preset as", "toolbar preset", crate::dialog::Then::SaveToolbarPreset)
-            .filter("Mango Studio toolbar preset", &[EXT])
+            .filter("TRIA toolbar preset", &[EXT])
             .start(Some(&dir))
             .name(&format!("{start}.{EXT}"));
         self.file_dialog(dlg);
@@ -10688,7 +10673,7 @@ fn load_theme() -> Theme {
 /// user folder (`os_paths::user_dir`, e.g. `%APPDATA%/Lemon Studio`) once, at start, so dropped browser folders, presets,
 /// the design and the theme carry over (spec: ui/lemon-design.md §12).
 ///
-/// Lemon Studio's folder (`os_paths::lemon_dir`), which Mango Studio was forked from, is copied the same once instead,
+/// Lemon Studio's folder (`os_paths::lemon_dir`), which TRIA was forked from, is copied the same once instead,
 /// so Lemon Studio keeps its own.
 pub fn move_old_settings() {
     if cfg!(test) {
@@ -14233,8 +14218,7 @@ mod tests {
         let r = hit_rect(&app, &Action::Settings(SAct::Check("Pickup (takeover mode)")));
         click(&mut app, &mut c, r);
         assert_eq!(app.state.message.as_deref(), Some("Pickup (takeover mode): on"));
-        assert!(app.hits.iter().any(|h| h.action == Action::Settings(SAct::Body) && h.hint == "Mango Studio has no MIDI scripts"));
-        assert!(app.hits.iter().any(|h| h.action == Action::Settings(SAct::Body) && h.hint == "Mango Studio has no playlist performance mode"));
+        assert!(app.hits.iter().any(|h| h.action == Action::Settings(SAct::Body) && h.hint == "TRIA has no MIDI scripts"));,        assert!(app.hits.iter().any(|h| h.action == Action::Settings(SAct::Body) && h.hint == "TRIA has no playlist performance mode"));
         let r = hit_rect(&app, &Action::Settings(SAct::Tab(PROJECT)));
         click(&mut app, &mut c, r);
         assert!(app.hits.iter().any(|h| matches!(h.action, Action::Settings(SAct::Combo("Ask for data folder", ..)))), "Ask for data folder works");
@@ -14624,7 +14608,7 @@ mod tests {
                 (Kind::Question, "Confirm", spans(&["Save the changes to ", "Demo.flp", " before closing?"]), &[Answer::Yes, Answer::No, Answer::Cancel][..], "question"),
                 (Kind::Warning, "Confirm save as", spans(&["", "Demo.flp", " already exists.\nDo you want to replace it?"]), &[Answer::Yes, Answer::No][..], "warning"),
                 (Kind::Error, "Error", spans(&["The file doesn't exist or has been moved."]), &[Answer::Ok][..], "error"),
-                (Kind::Info, "Project not supported yet", spans(&["Mango Studio cannot open ", "Old.flp", " yet.\n\nIt was saved by version 12.3. Mango Studio reads projects saved by version 20 or later."]), &[Answer::Ok][..], "info"),
+                (Kind::Info, "Project not supported yet", spans(&["TRIA cannot open ", "Old.flp", " yet.\n\nIt was saved by version 12.3. TRIA reads projects saved by version 20 or later."]), &[Answer::Ok][..], "info"),
             ] {
                 let mut m = Msg::new(kind, title, text, buttons, Then::Nothing);
                 // As in the app, the replace question starts on No.
@@ -21662,7 +21646,7 @@ mod tests {
         right(&mut app, &mut c, help, (help.cx() + 40.0, help.cy()));
         assert!(app.state.message.is_none());
         right(&mut app, &mut c, help, (help.cx(), help.cy()));
-        assert!(app.state.message.as_deref().is_some_and(|m| m.starts_with("Mango Studio ")), "{:?}", app.state.message);
+        assert!(app.state.message.as_deref().is_some_and(|m| m.starts_with("TRIA ")), "{:?}", app.state.message);
         // Undo: EDIT > Undo; its right click does nothing yet.
         let undo = hit_rect(&app, &Action::Util(Util::Undo));
         app.state.message = None;
