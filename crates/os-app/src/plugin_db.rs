@@ -807,6 +807,11 @@ pub struct Lists {
     pub fx: Vec<Entry>,
 }
 
+/// User-facing names for built-in plugins. Internal plugin identifiers and saved project names remain unchanged.
+pub fn display_name(name: &str) -> String {
+    name.strip_prefix("Mango ").map(str::to_owned).unwrap_or_else(|| name.to_owned())
+}
+
 pub fn lists(available: &[Available], effects: &[Available], prefs: &Prefs, missing: &HashSet<String>) -> Lists {
     Lists { gens: entries(available, prefs, missing), fx: entries(effects, prefs, missing) }
 }
@@ -820,11 +825,12 @@ fn entries(list: &[Available], prefs: &Prefs, missing: &HashSet<String>) -> Vec<
             let d = &list[i].desc;
             let twin = shown.iter().any(|&k| k != i && list[k].desc.format != d.format && base_name(&list[k].desc.name) == base_name(&d.name));
             let windows = crate::yabridge::is_bridged(&d.path);
+            let shown_name = if crate::project_plugins::is_builtin(d) { display_name(&d.name) } else { d.name.clone() };
             let label = match (twin, windows) {
-                (true, true) => format!("{} ({}, Windows)", strip_marker(&d.name), format_label(d.format)),
-                (true, false) => format!("{} ({})", strip_marker(&d.name), format_label(d.format)),
-                (false, true) => format!("{} (Windows)", d.name),
-                (false, false) => d.name.clone(),
+                (true, true) => format!("{} ({}, Windows)", strip_marker(&shown_name), format_label(d.format)),
+                (true, false) => format!("{} ({})", strip_marker(&shown_name), format_label(d.format)),
+                (false, true) => format!("{} (Windows)", shown_name),
+                (false, false) => shown_name,
             };
             let vendor = if crate::project_plugins::is_builtin(d) {
                 BUILTIN_VENDOR.to_string()
@@ -919,7 +925,7 @@ pub fn families(list: &[Entry], effect: bool) -> Vec<Family> {
     by.into_values()
         .map(|mut es| {
             es.sort_by_key(|e| e.label.to_lowercase());
-            let name = if es.len() == 1 { es[0].label.clone() } else { variant_base(strip_marker(&es[0].name)).to_string() };
+            let name = if es.len() == 1 { es[0].label.clone() } else { display_name(variant_base(strip_marker(&es[0].name))) };
             let pick = (0..es.len()).min_by_key(|&i| (pick_rank(es[i], &name), i)).unwrap_or(0);
             let (vendor, category) = (es[0].vendor.clone(), es[0].category);
             Family { name, vendor, category, effect, variants: es.into_iter().cloned().collect(), pick }
@@ -1000,7 +1006,7 @@ pub fn table(available: &[Available], effects: &[Available], cache: &Cache, pref
             let path = d.path.to_string_lossy().into_owned();
             let note = into[i].map(|j| format!("Listed as {} ({})", list[j].desc.name, format_label(list[j].desc.format))).unwrap_or_default();
             rows.push(TableRow {
-                name: d.name.clone(),
+                name: if builtin { display_name(&d.name) } else { d.name.clone() },
                 format: if crate::yabridge::is_bridged(&d.path) { windows_label(d.format) } else { format_label(d.format) },
                 kind: kind_label(kind),
                 vendor: if builtin { BUILTIN_VENDOR.into() } else { d.vendor.clone() },
