@@ -6346,13 +6346,12 @@ impl App {
             || self.info_editing()
             || self.folder_cell_editing()
             || self.name_editing()
-            || self.state.dialogs.iter().any(|d| {
-                matches!(
-                    d.body,
-                    crate::dialog::Body::Project(crate::project_forms::Form::Rename(_))
-                        | crate::dialog::Body::Project(crate::project_forms::Form::Save(_))
-                        | crate::dialog::Body::Project(crate::project_forms::Form::Export(_))
-                )
+            || self.state.dialogs.iter().any(|d| match &d.body {
+                crate::dialog::Body::File(f) => f.editing,
+                crate::dialog::Body::Project(crate::project_forms::Form::Rename(_)
+                    | crate::project_forms::Form::Save(_)
+                    | crate::project_forms::Form::Export(_)) => true,
+                _ => false,
             })
     }
 
