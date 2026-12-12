@@ -114,9 +114,8 @@ pub fn finish_activity() {
 }
 
 /// Copies the starter kit's WAVs out of the APK's assets into `dir` (the user folder's
-/// `Sounds/Mango Kit`), keeping the ones already there: a reinstall's fresh user folder gets the
-/// kit, an update's does not (its files, if the user changed them, stay). The names the starter
-/// project plays are `crate::app::starter_kit`'s.
+/// `Sounds/TRIA Starter Kit`), keeping the ones already there. APK asset filenames retain their
+/// original upstream names internally; the files exposed to users use neutral TRIA names.
 #[cfg(target_os = "android")]
 fn extract_kit(app: &AndroidApp, dir: &std::path::Path) {
     let _ = std::fs::create_dir_all(dir);
@@ -125,8 +124,9 @@ fn extract_kit(app: &AndroidApp, dir: &std::path::Path) {
         if to.is_file() {
             continue;
         }
-        let Ok(name) = std::ffi::CString::new(format!("kit/{name}")) else { continue };
-        let Some(mut asset) = app.asset_manager().open(name.as_c_str()) else {
+        let asset_name = format!("Mango {name}");
+        let Ok(asset_name) = std::ffi::CString::new(format!("kit/{asset_name}")) else { continue };
+        let Some(mut asset) = app.asset_manager().open(asset_name.as_c_str()) else {
             continue;
         };
         use std::io::Read;
