@@ -596,7 +596,7 @@ impl ApplicationHandler for Shell {
         }
         splash::step(&self.splash, splash::WINDOW, "Opening the main window");
         let attrs = Window::default_attributes()
-            .with_title("Mango Studio")
+            .with_title("JN Studio")
             .with_decorations(false)
             .with_inner_size(LogicalSize::new(1920.0, 1080.0))
             // Layouts are measured at 1920x1080 and are not responsive yet; below this they break.
@@ -1789,14 +1789,14 @@ fn wake_ui() {
 /// Tells the user of a startup failure and ends the program. Windows shows a message box: run from a shortcut, or
 /// under Wine (Winlator on Android), there is no console to read the error from, and the program would just vanish.
 fn fatal(what: &str, why: String) -> ! {
-    let message = format!("Mango Studio could not start.\n\n{what}: {why}");
+    let message = format!("JN Studio could not start.\n\n{what}: {why}");
     eprintln!("{message}");
     crash_log(&format!("{what}: {why}"));
     #[cfg(windows)]
     unsafe {
         use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
         let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
-        let (text, title) = (wide(&message), wide("Mango Studio"));
+        let (text, title) = (wide(&message), wide("JN Studio"));
         MessageBoxW(std::ptr::null_mut(), text.as_ptr(), title.as_ptr(), MB_ICONERROR | MB_OK);
     }
     std::process::exit(1);
