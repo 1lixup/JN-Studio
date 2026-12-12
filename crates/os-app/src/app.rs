@@ -2500,7 +2500,7 @@ impl App {
                 }
                 Err(e) => {
                     self.sampler_failed.push(row);
-                    self.state.message = Some(format!("Mango Sampler: {e}"));
+                    self.state.message = Some(format!("Sampler: {e}"));
                 }
             }
         }
@@ -2698,7 +2698,7 @@ impl App {
             // A row hosted this tick already started from its channel's sample.
             let new = self.plugins.sampler_path(row).as_deref() != Some(path.as_str());
             if !self.plugins.set_sampler(row, new.then_some(path.as_str()), &set) {
-                self.state.message = Some(format!("Mango Sampler did not take {path}"));
+                self.state.message = Some(format!("Sampler did not take {path}"));
                 self.invalidate();
             }
         }
@@ -4812,7 +4812,7 @@ impl App {
         s.selected_channel = row;
         s.rack.select_only(row);
         s.piano.dirty = true;
-        s.message = Some(format!("{} loaded in Mango Sampler", stem.unwrap_or_default()));
+        s.message = Some(format!("{} loaded in Sampler", stem.unwrap_or_default()));
         self.invalidate();
     }
 
@@ -8383,7 +8383,7 @@ impl App {
         let message = if !hosted {
             Some("The channel has no instrument yet: add one in the channel rack (the plus), or load the plugin")
         } else if ch.kind == os_model::ChannelKind::Sampler && ch.sample_path.is_none() {
-            Some("Mango Sampler has no sample to play: drop one from the browser, or add an instrument (the plus)")
+            Some("Sampler has no sample to play: drop one from the browser, or add an instrument (the plus)")
         } else {
             None
         };
