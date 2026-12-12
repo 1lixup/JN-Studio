@@ -608,8 +608,19 @@ fn hidden(name: &str, _e: &std::fs::DirEntry) -> bool {
     false
 }
 
-/// The user's home folder.
+/// The user's home folder. Android's HOME is the app-private data directory; prefer shared storage when
+/// the All-files-access grant lets the native file dialog browse it, so Home exposes the phone's real folders.
 pub fn home() -> Option<PathBuf> {
+    #[cfg(target_os = "android")]
+    {
+        let shared = std::env::var_os("EXTERNAL_STORAGE")
+            .map(PathBuf::from)
+            .or_else(|| Some(PathBuf::from("/storage/emulated/0")))
+            .filter(|p| p.is_dir() && std::fs::read_dir(p).is_ok());
+        if shared.is_some() {
+            return shared;
+        }
+    }
     let v = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })?;
     Some(PathBuf::from(v)).filter(|p| p.is_dir())
 }
