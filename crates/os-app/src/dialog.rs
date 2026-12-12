@@ -392,7 +392,7 @@ fn file_key(f: &mut FileDlg, key: &Key, ctrl: bool, alt: bool) -> FileKey {
     }
     match key {
         Key::Named(N::Escape) => return FileKey::Cancel,
-        Key::Named(N::Enter) if f.focus == Focus::Path => f.path_enter(),
+        Key::Named(N::Enter) if f.focus == Focus::Path => { f.editing = false; f.path_enter(); }
         Key::Named(N::Enter) => return FileKey::Outcome(f.accept()),
         Key::Named(N::Tab) => {
             f.focus = if f.focus == Focus::Name { Focus::Path } else { Focus::Name };
