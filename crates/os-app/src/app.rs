@@ -64,11 +64,25 @@ impl Win {
 
     /// Smallest outer size (the layouts stay intact down to this).
     pub fn min_size(self) -> (f32, f32) {
-        match self {
-            Win::Playlist => (520.0, 220.0),
-            Win::Mixer => (560.0, 400.0),
-            Win::PianoRoll => (540.0, 320.0),
-            _ => (0.0, 0.0),
+        // On phones, keep floating editors small enough to fit the compact Android workspace.
+        // Desktop retains the original minimum sizes and layout.
+        #[cfg(target_os = "android")]
+        {
+            return match self {
+                Win::Playlist => (300.0, 150.0),
+                Win::Mixer => (320.0, 190.0),
+                Win::PianoRoll => (320.0, 190.0),
+                _ => (0.0, 0.0),
+            };
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            match self {
+                Win::Playlist => (520.0, 220.0),
+                Win::Mixer => (560.0, 400.0),
+                Win::PianoRoll => (540.0, 320.0),
+                _ => (0.0, 0.0),
+            }
         }
     }
 }
