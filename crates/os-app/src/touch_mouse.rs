@@ -19,6 +19,13 @@ const HOLD: Duration = Duration::from_millis(550);
 /// A finger that travelled this far is a drag, not a hold (physical px).
 const SLOP: f64 = 15.0;
 
+/// Whether a finger has moved far enough to count as an intentional drag.
+fn crossed_slop(from: (f64, f64), to: (f64, f64)) -> bool {
+    let dx = from.0 - to.0;
+    let dy = from.1 - to.1;
+    dx * dx + dy * dy > SLOP * SLOP
+}
+
 /// The touch state between events (one per window; the main window is Android's only one).
 #[derive(Default)]
 pub struct TouchMouse {
@@ -44,13 +51,14 @@ impl TouchMouse {
                 vec![move_to, WindowEvent::MouseInput { device_id: t.device_id, state: ElementState::Pressed, button: MouseButton::Left }]
             }
             TouchPhase::Moved if self.owner == Some(t.id) => {
-                if let Some((x0, y0)) = self.down {
-                    let dx = x0 - t.location.x;
-                    let dy = y0 - t.location.y;
-                    if dx * dx + dy * dy > SLOP * SLOP {
-                        self.down = None;
-                        self.at = None;
+                if let Some(start) = self.down {
+                    // Ignore the small hand tremor of a tap. Without this gate a finger that lands on
+                    // the tempo digits can accidentally start a vertical BPM drag before it lifts.
+                    if !crossed_slop(start, (t.location.x, t.location.y)) {
+                        return Vec::new();
                     }
+                    self.down = None;
+                    self.at = None;
                 }
                 vec![move_to]
             }
@@ -78,5 +86,20 @@ impl TouchMouse {
             }
             _ => Vec::new(),
         }
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Small finger movement remains a tap; a deliberate move crosses the drag threshold.
+    #[test]
+    fn tap_slop_filters_finger_jitter() {
+        assert!(!crossed_slop((100.0, 100.0), (108.0, 106.0)));
+        assert!(!crossed_slop((100.0, 100.0), (109.0, 109.0)));
+        assert!(crossed_slop((100.0, 100.0), (111.0, 100.0)));
+        assert!(crossed_slop((100.0, 100.0), (100.0, 116.0)));
     }
 }
