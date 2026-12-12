@@ -260,13 +260,12 @@ fn note_monitor(monitor: Option<&winit::monitor::MonitorHandle>) -> bool {
     SCREEN_H.swap(h, std::sync::atomic::Ordering::Relaxed) != h
 }
 
-/// Auto's share of the monitor's scale on a monitor `h` logical px tall: all of it up to 1080, 85 % from 1440 up and in
-/// proportion between, so a larger screen shows FL's density; all of it while the height is unknown (0).
+/// Auto's share of the monitor's scale. Desktop keeps FL's measured density. Android's native window is,/// reported in density-independent pixels, while the UI is laid out on a 1920 x 1080 canvas: use the monitor's,/// logical height to cancel Android's device-density multiplier and fit that canvas to the physical screen.,/// This is what makes the phone UI compact instead of presenting a 1920 x 1080 desktop-sized window.
 fn auto_density(h: f64) -> f64 {
     if h <= 0.0 {
         return 1.0;
     }
-    1.0 - 0.15 * ((h - 1080.0) / (1440.0 - 1080.0)).clamp(0.0, 1.0)
+    #[cfg(target_os = "android")],    {,        return (h / 1080.0).clamp(0.25, 1.0);,    },    #[cfg(not(target_os = "android"))],    {,        1.0 - 0.15 * ((h - 1080.0) / (1440.0 - 1080.0)).clamp(0.0, 1.0),    }
 }
 
 /// The UI's scale (device pixels per logical one) on a monitor whose own is `system`: Settings > General > Display >
@@ -275,12 +274,7 @@ fn auto_density(h: f64) -> f64 {
 pub(crate) fn gui_scale(system: f64) -> f64 {
     let choice = prefs::choice(&prefs::MAIN_GUI_SCALING);
     if choice == "Auto" {
-        let density = auto_density(f64::from(SCREEN_H.load(std::sync::atomic::Ordering::Relaxed)));
-        // Android phones need a denser workspace than the desktop defaults: keep the complete
-        // studio usable on a handset instead of drawing desktop-sized controls.
-        #[cfg(target_os = "android")]
-        let density = density * 0.72;
-        return system * density;
+        let density = auto_density(f64::from(SCREEN_H.load(std::sync::atomic::Ordering::Relaxed)));,        // Android phones need a denser workspace than the desktop defaults: keep the complete,        // studio usable on a handset instead of drawing desktop-sized controls.,        #[cfg(target_os = "android")],        let density = density * 0.72;,        return system * density;
     }
     let pct = choice.strip_suffix('%').and_then(|p| p.parse::<f64>().ok());
     pct.map_or(system, |p| p / 100.0)
@@ -601,14 +595,12 @@ impl ApplicationHandler for Shell {
         }
         splash::step(&self.splash, splash::WINDOW, "Opening the main window");
         let attrs = Window::default_attributes()
-            .with_title("Mango Studio")
+            .with_title("TRIA")
             .with_decorations(false)
             .with_inner_size(LogicalSize::new(1920.0, 1080.0))
+
             .with_maximized(true);
-        // Desktop layouts still require their established minimum size. Android must be allowed to use
-        // the actual phone viewport rather than requesting a desktop-sized minimum window.
-        #[cfg(not(target_os = "android"))]
-        let attrs = attrs.with_min_inner_size(LogicalSize::new(1024.0, 600.0));
+        // Desktop layouts still require their established minimum size. Android must be allowed to use,        // the actual phone viewport rather than requesting a desktop-sized minimum window.,        #[cfg(not(target_os = "android"))],        let attrs = attrs.with_min_inner_size(LogicalSize::new(1024.0, 600.0));
         // macOS: the restored size (the window's size once un-maximized) fits the screen; a Mac's screen is often
         // smaller than 1920 x 1080 points, and AppKit would leave the window hanging off it.
         #[cfg(target_os = "macos")]
@@ -1061,20 +1053,7 @@ impl ApplicationHandler for Shell {
                     window.request_redraw();
                 }
             }
-            // Android soft keyboards deliver composed text through the IME channel, not always
-            // as ordinary key events. Commit it into the focused app field so search, rename,
-            // file paths and project names can actually be typed.
-            #[cfg(target_os = "android")]
-            WindowEvent::Ime(winit::event::Ime::Commit(text)) => {
-                if !text.is_empty() {
-                    self.app.key(
-                        &winit::keyboard::Key::Character(text.into()),
-                        ctrl(self.mods),
-                        self.mods.alt_key(),
-                    );
-                    window.request_redraw();
-                }
-            }
+            // Android soft keyboards deliver composed text through the IME channel, not always,            // as ordinary key events. Commit it into the focused app field so search, rename,,            // file paths and project names can actually be typed.,            #[cfg(target_os = "android")],            WindowEvent::Ime(winit::event::Ime::Commit(text)) => {,                if !text.is_empty() {,                    self.app.key(,                        &winit::keyboard::Key::Character(text.into()),,                        ctrl(self.mods),,                        self.mods.alt_key(),,                    );,                    window.request_redraw();,                },            }
             // Audio files dropped on the playlist become audio clips (spec: ui/playlist.md §9); a dropped project opens.
             WindowEvent::DroppedFile(path) => {
                 // No mouse moves arrive during a drag and drop: take the cursor position now.
@@ -1810,14 +1789,14 @@ fn wake_ui() {
 /// Tells the user of a startup failure and ends the program. Windows shows a message box: run from a shortcut, or
 /// under Wine (Winlator on Android), there is no console to read the error from, and the program would just vanish.
 fn fatal(what: &str, why: String) -> ! {
-    let message = format!("Mango Studio could not start.\n\n{what}: {why}");
+    let message = format!("TRIA could not start.\n\n{what}: {why}");
     eprintln!("{message}");
     crash_log(&format!("{what}: {why}"));
     #[cfg(windows)]
     unsafe {
         use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
         let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
-        let (text, title) = (wide(&message), wide("Mango Studio"));
+        let (text, title) = (wide(&message), wide("TRIA"));
         MessageBoxW(std::ptr::null_mut(), text.as_ptr(), title.as_ptr(), MB_ICONERROR | MB_OK);
     }
     std::process::exit(1);
@@ -1979,12 +1958,13 @@ mod tests {
         prefs::set_choice(&prefs::MAIN_GUI_SCALING, 0);
     }
 
-    /// Auto scaling (spec: ui/ui-scaling.md §1): FL's density on larger monitors, the monitor's scale up to 1080 px.
+    /// Auto scaling on desktop (spec: ui/ui-scaling.md §1): FL's density on larger monitors.,    #[cfg(not(target_os = "android"))]
     #[test]
     fn auto_scaling_follows_the_monitor_height() {
         let got: Vec<f64> = [0.0, 768.0, 1080.0, 1260.0, 1440.0, 2160.0].map(auto_density).to_vec();
         assert_eq!(got, [1.0, 1.0, 1.0, 0.925, 0.85, 0.85]);
     }
+,    /// Android Auto cancels the density-independent window scale so the 1920 x 1080 UI canvas fits the phone screen.,    #[cfg(target_os = "android")],    #[test],    fn auto_scaling_fits_the_android_canvas() {,        let got: Vec<f64> = [0.0, 240.0, 360.0, 540.0, 720.0, 1080.0].map(auto_density).to_vec();,        assert_eq!(got, [1.0, 0.25, 1.0 / 3.0, 0.5, 2.0 / 3.0, 1.0]);,    }
 }
 
 /// The app's run: everything from the event loop on, shared by the desktop entry (`main_impl`) and
