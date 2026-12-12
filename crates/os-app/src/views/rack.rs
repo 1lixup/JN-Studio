@@ -276,6 +276,9 @@ pub fn paint(ui: &mut Ui, s: &State, f: &FrameInfo) {
     }
     super::display_edge(ui.c, t, win, if lemon { lk::r_panel(t) } else { 0.0 });
     ui.hit(win, Action::RackArea, "Channel rack");
+    #[cfg(target_os = "android")]
+    let bar = Rect::span(x + 1.0, x + w - 1.0, y + 1.0, y + 35.0);
+    #[cfg(not(target_os = "android"))]
     let bar = Rect::span(x + 1.0, x + w - 1.0, y + 1.0, y + 29.0);
     ui.hit(bar, Action::WinDrag(Win::ChannelRack), "Channel rack - drag to move");
     title_bar(ui, s, win, c, f);
@@ -501,9 +504,18 @@ pub fn paint(ui: &mut Ui, s: &State, f: &FrameInfo) {
 
     // Resize zones: right edge, bottom edge, corner (§5).
     let (r, b) = (win.right(), win.bottom());
-    ui.hit(Rect::span(r - 3.0, r + 4.0, y + 29.0, b - 8.0), Action::RackResize(EDGE_RIGHT), "Drag to resize");
-    ui.hit(Rect::span(x, r - 8.0, b - 3.0, b + 4.0), Action::RackResize(EDGE_BOTTOM), "Drag to resize");
-    ui.hit(Rect::span(r - 10.0, r + 4.0, b - 10.0, b + 4.0), Action::RackResize(EDGE_RIGHT | EDGE_BOTTOM), "Drag to resize");
+    #[cfg(target_os = "android")]
+    {
+        ui.hit(Rect::span(r - 10.0, r + 8.0, y + 35.0, b - 14.0), Action::RackResize(EDGE_RIGHT), "Drag to resize");
+        ui.hit(Rect::span(x + 10.0, r - 14.0, b - 10.0, b + 8.0), Action::RackResize(EDGE_BOTTOM), "Drag to resize");
+        ui.hit(Rect::span(r - 14.0, r + 8.0, b - 14.0, b + 8.0), Action::RackResize(EDGE_RIGHT | EDGE_BOTTOM), "Drag to resize");
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        ui.hit(Rect::span(r - 3.0, r + 4.0, y + 29.0, b - 8.0), Action::RackResize(EDGE_RIGHT), "Drag to resize");
+        ui.hit(Rect::span(x, r - 8.0, b - 3.0, b + 4.0), Action::RackResize(EDGE_BOTTOM), "Drag to resize");
+        ui.hit(Rect::span(r - 10.0, r + 4.0, b - 10.0, b + 4.0), Action::RackResize(EDGE_RIGHT | EDGE_BOTTOM), "Drag to resize");
+    }
 
     graph_editor(ui, s, sx, first_step, steps_shown);
 }
