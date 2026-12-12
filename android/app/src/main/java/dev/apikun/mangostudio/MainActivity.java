@@ -62,7 +62,7 @@ public class MainActivity extends NativeActivity {
     }
 
     /**
-     * The app saves in the public Documents ({@code Documents/JN Studio}), which a file manager
+     * The app saves in the public Documents ({@code Documents/TRIA}), which a file manager
      * reaches on every device — the install's private /data folder many devices hide does not.
      * Writing there on Android 11+ needs the All-files-access grant, a switch in the system's
      * settings. If the user has not granted it yet, open that page again on the next launch rather
