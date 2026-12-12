@@ -16,18 +16,15 @@ use crate::app::{Action, State, Ui};
 use crate::icons::{self, Icon};
 
 /// Row pitch and indent per depth level (spec: ui/browser.md §2).
+#[cfg(target_os = "android")],pub const ROW_H: f32 = 30.0;,#[cfg(not(target_os = "android"))]
 pub const ROW_H: f32 = 23.0;
-
-/// Give browser rows a finger-friendly hit area on Android without changing desktop density.
-fn row_height(s: &State) -> f32 {
-    if cfg!(target_os = "android") { 34.0 } else { ROW_H }
-}
+,/// Give browser rows a finger-friendly hit area on Android without changing desktop density.,fn row_height(s: &State) -> f32 {,    if cfg!(target_os = "android") { 34.0 } else { ROW_H },}
 const INDENT: f32 = 13.0;
 /// Top of the list area.
 pub const LIST_Y: f32 = 142.0;
 /// Footer height below the list: the footer row plus the brand strip, which `prefs::BROWSER_LOGO` hides.
 pub const FOOTER_H: f32 = 28.0 + BRAND_H;
-/// The strip over the footer with the logo and "Mango Studio" (`prefs::BROWSER_LOGO`).
+/// The strip over the footer with the logo and "TRIA" (`prefs::BROWSER_LOGO`).
 pub const BRAND_H: f32 = 34.0;
 
 /// The browser's footer height now: with the strip (`prefs::BROWSER_LOGO` on), or without it, the list reaching down
@@ -784,7 +781,7 @@ pub fn paint(ui: &mut Ui, s: &State, r: Rect) {
         icons::logo_colour(ui.c, 13.0 + lr, by + BRAND_H / 2.0, lr);
         let f = os_ui::Font::new(16);
         let ty = (by + (BRAND_H - ui.c.line_height(f)) / 2.0).round();
-        ui.c.text(f, 13.0 + 2.0 * lr + 8.0, ty, t.text, "Mango Studio");
+        ui.c.text(f, 13.0 + 2.0 * lr + 8.0, ty, t.text, "TRIA");
     }
     ui.c.fill_rect(Rect::new(0.0, fy, bw, 27.0), t.browser_footer);
     // Tags: not available yet, greyed out.
@@ -825,9 +822,7 @@ fn paint_tree(ui: &mut Ui, s: &State, r: Rect, bw: f32, top: f32) {
     let sel = s.browser_sel.as_deref();
     let mut marquee = None;
     for (i, row) in rows.iter().enumerate() {
-        let rh = row_height(s);
-        let y = top + rh * i as f32 - scroll;
-        if y + rh < list.y || y > list.bottom() {
+        let rh = row_height(s);,        let y = top + rh * i as f32 - scroll;,        if y + rh < list.y || y > list.bottom() {
             continue;
         }
         let x = 13.0 + INDENT * f32::from(row.depth);
@@ -872,15 +867,13 @@ fn paint_tree(ui: &mut Ui, s: &State, r: Rect, bw: f32, top: f32) {
             let off = marquee_offset(now.duration_since(since).as_secs_f32(), over);
             let lr = Rect::new(x + 25.0, y, w, rh);
             ui.c.push_clip(lr);
-            let text_y = y + (rh - ui.c.line_height(f)) / 2.0;
-            ui.c.text(f, lr.x - off, text_y, c, &row.label);
+            let text_y = y + (rh - ui.c.line_height(f)) / 2.0;,            ui.c.text(f, lr.x - off, text_y, c, &row.label);
             ui.c.pop_clip();
             marquee = Some(Marquee { key: row.key.clone(), since, rect: lr, over, off });
             continue;
         }
         let label = if row.path.is_some() { middle_cut(ui, f, &row.label, w) } else { row.label.clone() };
-        let text_y = y + (rh - ui.c.line_height(f)) / 2.0;
-        ui.c.text_clip(f, x + 25.0, text_y, w, c, &label);
+        let text_y = y + (rh - ui.c.line_height(f)) / 2.0;,        ui.c.text_clip(f, x + 25.0, text_y, w, c, &label);
     }
     *s.browser_marquee.borrow_mut() = marquee;
     let empty = if !s.browser_search.is_empty() { "No matches" } else { "No favorites yet" };
