@@ -51,21 +51,17 @@ pub fn run(app: AndroidApp) {
     if let Ok(vm) = (unsafe { JavaVM::from_raw(app.vm_as_ptr().cast()) }) {
         let _ = JAVA_VM.set(vm);
     }
-    // The user folder wants to be in the public Documents (`Documents/Mango Studio`): a file
+    // The user folder wants to be in the public Documents (`Documents/TRIA`): a file
     // manager reaches it on every device, where the install's private /data folder many devices
     // hide does not — the project saves, the samples and the logs all land somewhere the user can
     // open. It needs the All-files-access grant (Android 11+; `MainActivity` asks for it once per
     // install), and until that is on the app keeps the private folder, which works but stays hidden.
     if let Some(public) = public_dir() {
+        // Preserve user projects from both previous folder names when moving to TRIA.,        if let Some(parent) = public.parent() {,            for name in ["Mango Studio", "JN Studio"] {,                let old = parent.join(name);,                if old.is_dir() {,                    migrate(&old, &public);,                },            },        }
         if let Some(internal) = &internal_user {
             migrate(internal, &public);
         }
-        // The file browser uses HOME to populate its Home / Documents / Downloads / Music
-        // places. Keep it on shared storage on Android; leaving HOME in /data/user/0 made
-        // the browser open the app-private directory even after storage access was granted.
-        if let Some(shared_root) = public.parent().and_then(std::path::Path::parent) {
-            unsafe { std::env::set_var("HOME", shared_root) };
-        }
+        // The file browser uses HOME to populate its Home / Documents / Downloads / Music,        // places. Keep it on shared storage on Android; leaving HOME in /data/user/0 made,        // the browser open the app-private directory even after storage access was granted.,        if let Some(shared_root) = public.parent().and_then(std::path::Path::parent) {,            unsafe { std::env::set_var("HOME", shared_root) };,        }
         unsafe { std::env::set_var("OPENSTUDIO_USER_DIR", &public) };
         let logs = public.join("Logs");
         if std::fs::create_dir_all(&logs).is_ok() {
@@ -128,7 +124,7 @@ fn extract_kit(app: &AndroidApp, dir: &std::path::Path) {
     }
 }
 
-/// The public folder the app saves into: `Documents/Mango Studio` on the shared storage — a file
+/// The public folder the app saves into: `Documents/TRIA` on the shared storage — a file
 /// manager reaches it on every device, where the install's private `/data` folder many devices
 /// hide does not. `None` (keep the private folder) until the All-files-access grant is on: it is
 /// Android 11's runtime switch for direct writes to the shared storage, `MainActivity` opens its
@@ -174,7 +170,7 @@ fn public_dir() -> Option<std::path::PathBuf> {
     if text.is_empty() {
         return None;
     }
-    let dir = std::path::PathBuf::from(text.into_owned()).join("Documents").join("Mango Studio");
+    let dir = std::path::PathBuf::from(text.into_owned()).join("Documents").join("TRIA");
     // The grant is on, but a probe settles it: a device (or its mount) can still refuse the write,
     // and then the app stays on the private folder instead of saving into a folder it cannot read.
     if std::fs::create_dir_all(&dir).is_err() {
@@ -187,7 +183,7 @@ fn public_dir() -> Option<std::path::PathBuf> {
 }
 
 /// The one-time move of the user's files to the public folder: everything the private folder holds
-/// that `Documents/Mango Studio` does not yet is copied (projects, settings, the kit's samples), a
+/// that `Documents/TRIA` does not yet is copied (projects, settings, the kit's samples), a
 /// marker keeps it from ever running twice — deletions in Documents afterwards stay deleted — and
 /// the private copy stays as the fallback the app runs on when the grant is off again.
 #[cfg(target_os = "android")]
