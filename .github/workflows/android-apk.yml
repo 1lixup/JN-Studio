@@ -1,0 +1,53 @@
+# Builds installable JN Studio APKs for both supported Android ABIs.
+name: Android APK
+
+on:
+  push:
+    branches: [jn-studio-mobile-touch-fixes]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Android arm64 + arm32 APKs
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install native build dependencies and Android NDK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libclang-dev
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.1.13356709" >/dev/null
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build, sign and verify both APKs
+        run: tools/android-dist.sh
+
+      - name: Upload Android APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: JN-Studio-Android-APKs
+          path: |
+            JN-Studio-android-arm64.apk
+            JN-Studio-android-arm32.apk
+          if-no-files-found: error
+          retention-days: 14
