@@ -31,6 +31,7 @@ pub mod level;
 pub mod mixer;
 pub mod num;
 pub mod pitch;
+pub mod plumbline;
 pub mod resample;
 pub mod stretch;
 pub mod tone;
