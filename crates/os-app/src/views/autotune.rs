@@ -118,7 +118,7 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
 
     // Two-octave piano keyboard: white keys first, then raised black keys, preserving note toggles.
     let key_y = 342.0;
-    let white_w = 26.0;
+    let white_w = 652.0 / 14.0;
     let semitones = [0usize,2,4,5,7,9,11];
     for n in 0..14 {
         let octave = n / 7;
