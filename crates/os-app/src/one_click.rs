@@ -343,16 +343,11 @@ impl App {
                         }
                         mixer.slot_on[existing] = true;
                         s.autotune.slot = Some((mixer_track, existing as u8));
-                    } else if mixer.slots.last().is_some_and(Option::is_none) {
-                        for k in (1..mixer.slots.len()).rev() {
-                            mixer.slots[k] = mixer.slots[k - 1].take();
-                            mixer.slot_on[k] = mixer.slot_on[k - 1];
-                            mixer.slot_mix[k] = mixer.slot_mix[k - 1];
-                        }
-                        mixer.slots[0] = Some(os_model::SlotPlugin { name: "TRIA Auto-Tune".into(), state: tune_state });
-                        mixer.slot_on[0] = true;
-                        mixer.slot_mix[0] = 1.0;
-                        s.autotune.slot = Some((mixer_track, 0));
+                    } else if let Some(free) = mixer.slots.iter().position(Option::is_none) {
+                        mixer.slots[free] = Some(os_model::SlotPlugin { name: "TRIA Auto-Tune".into(), state: tune_state });
+                        mixer.slot_on[free] = true;
+                        mixer.slot_mix[free] = 1.0;
+                        s.autotune.slot = Some((mixer_track, free as u8));
                     }
                 }
                 self.transport.update(&s.project);
