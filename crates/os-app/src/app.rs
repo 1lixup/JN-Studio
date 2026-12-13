@@ -980,6 +980,8 @@ pub enum Drag {
     Velocity { last_x: f32, last_y: f32 },
     /// Right-drag in a channel lane deletes its points (a Lemon Studio choice, spec §7b).
     ControlErase { last_x: f32 },
+    /// TRIA Auto-Tune rotary control: vertical drag from its starting value.
+    AutoTune { index: usize, y0: f32, v0: f32 },
     Knob { id: crate::knobs::KnobId, y0: f32, v0: f32 },
     /// The Mango skin's pan and separation bars: the value follows the mouse across the bar (`x0`, `w`).
     KnobX { id: crate::knobs::KnobId, x0: f32, w: f32 },
@@ -6046,6 +6048,11 @@ impl App {
                     }
                     self.damage_band(HINT_RECT);
                 }
+                Drag::AutoTune { index, y0, v0 } => {
+                    self.state.autotune.set_rotary(index, (v0 + y0 - y).round() as i32);
+                    Self::sync_autotune(&mut self.state, &self.transport);
+                    self.damage_win(Win::AutoTune);
+                }
                 Drag::Knob { id, y0, v0 } => {
                     self.state.set_knob(id, v0 - (y - y0) * id.drag_rate());
                     self.record_knob(id);
@@ -6542,6 +6549,11 @@ impl App {
         } else {
             self.raise_at = None;
             self.raise_under_mouse();
+        }
+        if let Some(Action::AutoTune(index)) = action.as_ref().filter(|a| matches!(a, Action::AutoTune(i) if *i < 4)) {
+            let index = *index;
+            self.drag = Some(Drag::AutoTune { index, y0: y, v0: self.state.autotune.values[index] as f32 });
+            return;
         }
         if let Some(a) = action {
             if self.acts_on_release(&a) {
