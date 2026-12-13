@@ -105,22 +105,24 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
 
     // Four existing controls: same parameters, indices, displayed values and tap actions.
     let knobs = [
-        (104.0, 151.0, "RETUNE SPEED", format!("{} ms", p.values[0]), 0usize),
-        (202.0, 235.0, "FLEX-TUNE", format!("{} ct", p.values[1]), 1usize),
-        (478.0, 151.0, "HUMANIZE", format!("{}%", p.values[2]), 2usize),
-        (576.0, 235.0, "NATURAL VIBRATO", format!("{}%", p.values[3]), 3usize),
+        (104.0, 151.0, "RETUNE SPEED", format!("{} ms", p.values[0]), 0usize, 400.0f32),
+        (202.0, 235.0, "FLEX-TUNE", format!("{} ct", p.values[1]), 1usize, 200.0),
+        (478.0, 151.0, "HUMANIZE", format!("{}%", p.values[2]), 2usize, 100.0),
+        (576.0, 235.0, "NATURAL VIBRATO", format!("{}%", p.values[3]), 3usize, 200.0),
     ];
-    for (x, y, name, value, idx) in knobs {
+    for (x, y, name, value, idx, max) in knobs {
         let (kx, ky) = (w.x + px(x), w.y + px(y));
         ui.c.fill_circle(kx, ky, px(39.0), c(0x101316));
         ui.c.stroke_circle(kx, ky, px(39.0), px(2.0), c(0x606a70));
         ui.c.stroke_circle(kx, ky, px(34.0), px(2.0), c(0x303a40));
-        ui.c.arc(kx, ky, px(33.0), -2.35, 1.50, px(3.0), cyan);
+        let rotary = (p.values[idx] as f32 / max).clamp(0.0, 1.0);
+        ui.c.arc(kx, ky, px(33.0), -2.35, 3.85 * rotary, px(3.0), cyan);
         ui.c.fill_circle(kx, ky, px(28.0), c(0x090b0d));
         ui.c.stroke_circle(kx, ky, px(26.0), px(1.0), c(0x4b555b));
         ui.c.fill_circle(kx, ky, px(22.0), c(0x242a2e));
         ui.c.fill_circle(kx, ky, px(17.0), c(0x1a2024));
-        ui.c.polyline(&[(kx,ky-px(18.0)),(kx,ky-px(24.0))],px(2.0),cyan_hi);
+        let angle = -2.35 + 3.85 * rotary;
+        ui.c.polyline(&[(kx + angle.cos()*px(18.0),ky + angle.sin()*px(18.0)),(kx + angle.cos()*px(24.0),ky + angle.sin()*px(24.0))],px(2.0),cyan_hi);
         ui.c.text_center(fs(10.0), rr(x - 36.0, y - 7.0, 72.0, 15.0), c(0xe0e4e5), &value);
         ui.c.text_center(fs(8.0), rr(x - 61.0, y + 42.0, 122.0, 14.0), muted, name);
         ui.hit(rr(x - 40.0, y - 40.0, 80.0, 80.0), Action::AutoTune(idx), format!("{name}: tap to adjust"));
