@@ -87,6 +87,7 @@ pub fn correct_recording_with(path: &Path, settings: Settings) -> Result<usize, 
     let mut out_r = vec![0.0f32; BLOCK];
     let mut rendered_l = vec![0.0f32; frames];
     let mut rendered_r = vec![0.0f32; frames];
+    let mut detected_voice = false;
 
     for block_start in (0..total).step_by(BLOCK) {
         for i in 0..BLOCK {
@@ -95,6 +96,9 @@ pub fn correct_recording_with(path: &Path, settings: Settings) -> Result<usize, 
             in_r[i] = if source < frames { audio.right[source] } else { 0.0 };
         }
         engine.process((&in_l, &in_r), (&mut out_l, &mut out_r));
+        if engine.reading()[2].is_finite() {
+            detected_voice = true;
+        }
         for i in 0..BLOCK {
             let output_at = block_start + i;
             if output_at >= latency {
@@ -108,8 +112,7 @@ pub fn correct_recording_with(path: &Path, settings: Settings) -> Result<usize, 
     }
 
     // Avoid replacing a take when the engine heard no voiced material.
-    let (_, _, target) = engine.reading();
-    if !target.is_finite() || settings.amount <= 0.0 {
+    if !detected_voice || settings.amount <= 0.0 {
         return Ok(0);
     }
 
