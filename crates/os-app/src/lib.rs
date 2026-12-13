@@ -29,6 +29,7 @@ mod cable;
 mod capture;
 mod one_click;
 mod autotune_render;
+mod autotune_ui;
 mod score_log;
 mod clip_colors;
 mod clock;
