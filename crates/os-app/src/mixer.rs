@@ -1368,6 +1368,7 @@ fn sidechain_items(s: &State, slot: u8) -> Vec<PItem> {
 pub fn run(app: &mut App, c: MCmd) -> Option<String> {
     let at = app.mouse;
     let s = &mut app.state;
+    let mut open_autotune = false;
     let msg = match c {
         MCmd::Rename(n) => {
             start_rename(s, n, at);
@@ -1558,7 +1559,13 @@ pub fn run(app: &mut App, c: MCmd) -> Option<String> {
         }
         MCmd::SlotView(slot) => {
             let t = s.selected_mixer;
-            s.mixer.pending.push(FxReq::Toggle { track: t, slot });
+            let native = track(s, t).and_then(|m| m.slots.get(usize::from(slot))?.as_ref()).is_some_and(|p| p.name == "TRIA Auto-Tune");
+            if native {
+                s.autotune.slot = Some((t, slot));
+                open_autotune = true;
+            } else {
+                s.mixer.pending.push(FxReq::Toggle { track: t, slot });
+            }
             None
         }
         MCmd::SlotSidechain(slot, port) => {
@@ -1572,6 +1579,9 @@ pub fn run(app: &mut App, c: MCmd) -> Option<String> {
         }
     };
     app.invalidate();
+    if open_autotune {
+        app.act(crate::app::Action::ToggleWin(crate::app::Win::AutoTune));
+    }
     msg
 }
 
