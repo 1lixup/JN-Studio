@@ -125,7 +125,7 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
         ui.c.polyline(&[(kx + angle.cos()*px(18.0),ky + angle.sin()*px(18.0)),(kx + angle.cos()*px(24.0),ky + angle.sin()*px(24.0))],px(2.0),cyan_hi);
         ui.c.text_center(fs(10.0), rr(x - 36.0, y - 7.0, 72.0, 15.0), c(0xe0e4e5), &value);
         ui.c.text_center(fs(8.0), rr(x - 61.0, y + 42.0, 122.0, 14.0), muted, name);
-        ui.hit(rr(x - 40.0, y - 40.0, 80.0, 80.0), Action::AutoTune(idx), format!("{name}: tap to adjust"));
+        ui.hit(rr(x - 40.0, y - 40.0, 80.0, 80.0), Action::AutoTune(idx), format!("{name}: drag vertically to adjust"));
     }
 
     // Existing secondary parameters remain in the same order and editable via their existing actions.
