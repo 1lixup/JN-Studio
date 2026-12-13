@@ -31,7 +31,9 @@ pub enum PlugCmd {
     Replace { index: usize, row: usize },
     /// Effect `index` (into `Plugins::effects`) into the selected mixer track: slot `slot`, else its first empty slot.
     Effect { index: usize, slot: Option<u8> },
-    /// Open TRIA's built-in Auto-Tune interface preview (not an audio processor yet).
+    /// Insert TRIA's native Auto-Tune processor in a mixer slot.
+    AutoTuneInsert { slot: Option<u8> },
+    /// Open TRIA's built-in Auto-Tune interface.
     AutoTunePreview,
     /// Find new plugins (a background scan).
     Find,
@@ -212,7 +214,11 @@ pub fn items(s: &State, target: Target, nested: bool) -> Vec<PItem> {
             v.extend(section(s, true, |f| item(f, target), nested));
         }
         Target::Gen(_) | Target::Replace(_) => v.extend(section(s, false, |f| item(f, target), nested)),
-        Target::Fx(_) => v.extend(section(s, true, |f| item(f, target), nested)),
+        Target::Fx(slot) => {
+            v.push(PItem::new("TRIA Auto-Tune", Cmd::Plugin(PlugCmd::AutoTuneInsert { slot })));
+            v.push(PItem::sep());
+            v.extend(section(s, true, |f| item(f, target), nested));
+        },
     }
     v.extend(footer(s));
     v
@@ -262,6 +268,7 @@ pub fn run(app: &mut App, c: PlugCmd) -> Option<String> {
         PlugCmd::GeneratorOnTrack { index, track, tick } => add_generator_on_track(app, index, track, tick),
         PlugCmd::Replace { index, row } => replace_generator(app, index, row),
         PlugCmd::Effect { index, slot } => add_effect(app, index, slot),
+        PlugCmd::AutoTuneInsert { slot } => insert_autotune(app, slot),
         PlugCmd::AutoTunePreview => {
             app.act(crate::app::Action::ToggleWin(crate::app::Win::AutoTune));
             None
@@ -299,6 +306,27 @@ pub fn run(app: &mut App, c: PlugCmd) -> Option<String> {
     };
     app.invalidate();
     m
+}
+
+/// Adds the native Auto-Tune slot. Its state is project data, so it survives closing the editor and reopening TRIA.
+fn insert_autotune(app: &mut App, requested: Option<u8>) -> Option<String> {
+    let track = app.state.selected_mixer;
+    let slot = requested.or_else(|| {
+        app.state.project.mixer.iter().find(|m| m.index == track)
+            .and_then(|m| m.slots.iter().position(Option::is_none))
+            .map(|k| k as u8)
+    })?;
+    let values = os_dsp::plumbline::defaults();
+    let state: Vec<u8> = values.iter().map(|v| (*v as i32).to_le_bytes()).flatten().collect();
+    let Some(m) = app.state.project.mixer.iter_mut().find(|m| m.index == track) else { return None };
+    let Some(target) = m.slots.get_mut(usize::from(slot)) else { return Some("No mixer FX slot available".into()) };
+    *target = Some(os_model::SlotPlugin { name: "TRIA Auto-Tune".into(), state });
+    m.slot_on[usize::from(slot)] = true;
+    m.slot_mix[usize::from(slot)] = 1.0;
+    app.transport.update(&app.state.project);
+    app.state.piano.dirty = true;
+    app.act(crate::app::Action::ToggleWin(crate::app::Win::AutoTune));
+    Some(format!("TRIA Auto-Tune inserted on {} · FX {}", crate::mixer::name(&app.state, track), usize::from(slot) + 1))
 }
 
 /// The descriptor of plugin `index` of the effects (`effect`) or the generators.
