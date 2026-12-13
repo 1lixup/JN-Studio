@@ -49,6 +49,9 @@ jobs:
           ! grep -q 'Mango Pack' crates/os-app/src/sample_pack.rs crates/os-app/src/main_body.rs
           grep -q 'TRIA {} (pre-alpha)' crates/os-app/src/app.rs
 
+      - name: Run vocal DSP regression tests
+        run: cargo test -p os-dsp --locked
+
       - name: Build and verify both Android APKs
         run: tools/android-dist.sh
 
