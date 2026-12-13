@@ -151,6 +151,38 @@ fn section(s: &State, effect: bool, mk: impl Fn(&Family) -> PItem + Copy, nested
             }
         }
     }
+    // TRIA's built-in Auto-Tune placeholder is listed in the FX browser so users can find
+    // the upcoming effect before its audio processor is hosted. It is deliberately disabled:
+    // selecting it must not pretend that audio correction is already connected.
+    if effect {
+        let preview = PItem::new("TRIA Auto-Tune (preview)", Cmd::Nothing).off();
+        match s.plugdb.prefs.menu_view {
+            MenuView::Simple => {
+                if v.iter().any(|item| item.head && item.label.as_ref() == "All") {
+                    v.push(preview);
+                } else {
+                    v.push(PItem::head("TRIA"));
+                    v.push(preview);
+                }
+            }
+            MenuView::Categories => {
+                if nested {
+                    v.push(PItem::head("Pitch"));
+                    v.push(preview);
+                } else {
+                    v.push(PItem::sub("Pitch (1)", vec![preview]));
+                }
+            }
+            MenuView::Vendor => {
+                if nested {
+                    v.push(PItem::head("JN Studio"));
+                    v.push(preview);
+                } else {
+                    v.push(PItem::sub("JN Studio", vec![preview]));
+                }
+            }
+        }
+    }
     v
 }
 
