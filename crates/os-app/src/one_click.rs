@@ -303,8 +303,7 @@ impl App {
         self.state.message = Some(match r.recorder.map_or(Err("no recorder".into()), Recorder::join) {
             Ok((path, frames)) if frames * 1000 >= u64::from(rate) => {
                 // Playlist takes are routed through the selected mixer insert. Auto-Tune is a
-                // real insert there, before the other effects, rather than destructively rewriting
-                // the WAV after recording.
+                // persistent mixer insert before the remaining effects, not an offline WAV rewrite.
                 let placed = if r.editor { self.take_to_editor(&path) } else { self.place_take(&path, frames, rate, r.start_tick) };
                 match capture().dropped() {
                     0 => placed,
