@@ -111,6 +111,7 @@ pub fn rect_of(s: &State, w: Win) -> Option<Rect> {
         Win::Plugin => views::channel_win::rect(s),
         Win::Perf => views::perf::rect(s),
         Win::Tapper => views::tapper::rect(s),
+        Win::AutoTune => views::autotune::rect(s),
         Win::Touch => views::touch::rect(s),
         Win::Strum => views::strum::rect(s),
         Win::Arp => views::arpeggiate::rect(s),
