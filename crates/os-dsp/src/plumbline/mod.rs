@@ -693,10 +693,14 @@ impl Plumbline {
         }
         let dev = n - p;
         let flex = self.v[FLEX] as f32 / 100.0;
+        // Flex-Tune leaves small pitch deviations natural, then progressively
+        // engages correction as the singer moves outside the tolerance band.
+        // The previous inverse curve did the opposite: large errors received
+        // less correction than notes already close to the target.
         let weight = if flex <= 0.0 || self.override_note.is_some() {
             1.0
         } else {
-            1.0 - smoothstep(flex * 0.5, flex, dev.abs())
+            smoothstep(flex * 0.5, flex, dev.abs())
         };
         let wanted = weight * dev;
         let human = self.v[HUMANIZE] as f32 / 100.0
@@ -948,5 +952,47 @@ impl Plumbline {
         let mut or = [r];
         self.run(&mut ol, &mut or);
         (ol[0], or[0])
+    }
+}
+
+
+#[cfg(test)]
+mod flex_tune_tests {
+    use super::smoothstep;
+
+    fn correction_weight(flex_semitones: f32, deviation_semitones: f32) -> f32 {
+        if flex_semitones <= 0.0 {
+            1.0
+        } else {
+            smoothstep(
+                flex_semitones * 0.5,
+                flex_semitones,
+                deviation_semitones.abs(),
+            )
+        }
+    }
+
+    #[test]
+    fn flex_tune_preserves_small_natural_pitch_motion() {
+        assert_eq!(correction_weight(0.5, 0.0), 0.0);
+        assert_eq!(correction_weight(0.5, 0.2), 0.0);
+    }
+
+    #[test]
+    fn flex_tune_engages_fully_outside_its_tolerance() {
+        assert_eq!(correction_weight(0.5, 0.5), 1.0);
+        assert_eq!(correction_weight(0.5, 1.0), 1.0);
+    }
+
+    #[test]
+    fn flex_tune_transitions_smoothly_between_natural_and_corrected() {
+        let weight = correction_weight(0.5, 0.375);
+        assert!(weight > 0.0 && weight < 1.0, "weight: {weight}");
+    }
+
+    #[test]
+    fn flex_tune_off_keeps_full_correction() {
+        assert_eq!(correction_weight(0.0, 0.0), 1.0);
+        assert_eq!(correction_weight(0.0, 1.5), 1.0);
     }
 }
