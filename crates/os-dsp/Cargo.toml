@@ -8,3 +8,5 @@ license.workspace = true
 [dependencies]
 # Time stretching and pitch shifting (MIT).
 signalsmith-stretch = "0.1.3"
+# Lock-free parameter handoff used by the adapted Plumbline engine.
+rtrb = "0.4.0"
