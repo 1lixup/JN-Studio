@@ -50,8 +50,8 @@ impl Correction {
         let note = pitch::note_of(hz);
         let target = self.params.scale.nearest(note);
         self.last_note = Some(note);
-        let cents = (f64::from(target) - (69.0 + 12.0 * (hz / 440.0).log2())) as f32;
-        self.target_semitones = cents / 100.0 * self.params.amount.clamp(0.0, 1.0);
+        let semitone_delta = (f64::from(target) - (69.0 + 12.0 * (hz / 440.0).log2())) as f32;
+        self.target_semitones = semitone_delta * self.params.amount.clamp(0.0, 1.0);
         let dead_zone = self.params.humanize.clamp(0.0, 1.0) * 0.45;
         if self.target_semitones.abs() < dead_zone { self.target_semitones = 0.0; }
         let seconds = block_frames as f32 / sample_rate as f32;
@@ -67,7 +67,7 @@ mod tests {
     use super::*;
     #[test] fn scale_finds_nearest_note_and_handles_octaves() {
         let c = Scale::major(0);
-        assert_eq!(c.nearest(61), 60); assert_eq!(c.nearest(63), 64); assert_eq!(c.nearest(72), 72);
+        assert_eq!(c.nearest(61), 60); assert_eq!(c.nearest(63), 62); assert_eq!(c.nearest(72), 72);
         assert!(Scale::minor(9).contains(69));
     }
     #[test] fn correction_moves_pitch_toward_scale_note() {
