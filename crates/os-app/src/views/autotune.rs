@@ -55,7 +55,7 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
     for n in 0..24 {
         let pc=(n+p.key)%12; let black=[1,3,6,8,10].contains(&pc);
         let r=Rect::new(w.x+14.0+n as f32*kw,ky,kw-1.0,if black{49.0}else{65.0});
-        let enabled=match p.scale{0=>[0,2,4,5,7,9,11].contains(&pc),1=>[0,2,3,5,7,8,10].contains(&pc),2=>[0,2,3,5,7,8,11].contains(&pc),_=>true};
+        let enabled=match p.scale{0=>[0,2,4,5,7,9,11].contains(&pc),1=>[0,2,3,5,7,8,10].contains(&pc),2=>[0,2,3,5,7,8,11].contains(&pc),_=>p.notes & (1 << pc) != 0};
         ui.c.fill_rect(r,if black{t.s(0x101416)}else if enabled{t.s(0xdde6e9)}else{t.s(0x8c999f)});
         if enabled{ui.c.fill_rect(Rect::new(r.x+1.0,r.bottom()-4.0,r.w-2.0,3.0),cyan);}
         ui.hit(r,Action::AutoTune(11+pc),"Toggle note in correction scale");
