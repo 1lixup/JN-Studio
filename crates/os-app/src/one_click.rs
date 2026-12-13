@@ -343,6 +343,7 @@ impl App {
                             slot.state = tune_state.clone();
                         }
                         mixer.slot_on[existing] = true;
+                        s.autotune.slot = Some((mixer_track, existing as u8));
                     } else if mixer.slots.last().is_some_and(Option::is_none) {
                         for k in (1..mixer.slots.len()).rev() {
                             mixer.slots[k] = mixer.slots[k - 1].take();
