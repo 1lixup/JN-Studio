@@ -24,6 +24,18 @@ impl Default for UiState {
     }
 }
 impl UiState {
+    /// Sets one of the four rotary controls without coarse tap increments.
+    pub fn set_rotary(&mut self, index: usize, value: i32) {
+        let (lo, hi) = match index {
+            0 => (0, 400),
+            1 => (0, 200),
+            2 => (0, 100),
+            3 => (0, 200),
+            _ => return,
+        };
+        self.values[index] = value.clamp(lo, hi);
+    }
+
     pub fn adjust(&mut self, index: usize) {
         match index {
             0 => self.values[0] = (self.values[0] + 10).rem_euclid(410),
