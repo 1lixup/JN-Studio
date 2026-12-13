@@ -307,7 +307,21 @@ impl App {
                 let tune_note = if r.editor {
                     None
                 } else {
-                    match crate::autotune_render::correct_recording(&path) {
+                    match crate::autotune_render::correct_recording_with(&path, {
+                        let p = &self.state.autotune;
+                        let mask = match p.scale { 0 => os_dsp::autotune::Scale::MAJOR, 1 => os_dsp::autotune::Scale::MINOR, 2 => 0b1001_0101_0101, _ => 0x0fff };
+                        crate::autotune_render::Settings {
+                            scale: os_dsp::autotune::Scale { root: p.key as u8, mask },
+                            retune_ms: p.values[0] as f32,
+                            amount: p.values[7] as f32 / 100.0,
+                            humanize: p.values[2] as f32 / 100.0,
+                            flex_cents: p.values[1] as f32,
+                            vibrato: p.values[3] as f32,
+                            throat: p.values[4] as f32,
+                            transpose: p.values[5] as f32,
+                            voice: p.values[6] as usize,
+                        }
+                    }) {
                         Ok(n) if n > 0 => Some(format!("Auto-Tune corrected {n} vocal regions")),
                         Ok(_) => Some("Auto-Tune: no stable vocal notes detected; original take kept".into()),
                         Err(e) => Some(format!("Auto-Tune failed; original take kept ({e})")),
