@@ -26,7 +26,7 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
     // Top setup strip
     for (i,(name,value)) in [( "INPUT TYPE","ALTO / TENOR"),("KEY",["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"][p.key]),("SCALE",["MAJOR","MINOR","HARM. MINOR","CHROMATIC"][p.scale]),("MODE",if p.classic{"CLASSIC"}else{"STANDARD"})].iter().enumerate() {
         let x=w.x+14.0+i as f32*164.0; let r=Rect::new(x,w.y+58.0,154.0,43.0);
-        ui.c.fill_rect(r,t.s(0x141a1e)); ui.c.stroke_rect(r,1.0,t.s(0x38434a));
+        ui.c.fill_rect(r,t.s(0x141a1e)); ui.c.stroke_rrect(r,0.0,1.0,t.s(0x38434a));
         ui.c.text(Font::new(10),x+8.0,w.y+63.0,muted,*name);
         ui.c.text(Font::new(14),x+8.0,w.y+79.0,cyan,*value);
         if i>0 {ui.hit(r,Action::AutoTune( if i==1{8}else if i==2{9}else{10}),"Tap to change setting");}
@@ -44,7 +44,7 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
     }
     for (i,(name,idx)) in [("THROAT",4usize),("TRANSPOSE",5),("VOICE",6),("AMOUNT",7)].iter().enumerate(){
         let x=w.x+14.0+i as f32*164.0; let r=Rect::new(x,w.y+276.0,154.0,38.0);
-        ui.c.fill_rect(r,t.s(0x151c20)); ui.c.stroke_rect(r,1.0,t.s(0x39464d));
+        ui.c.fill_rect(r,t.s(0x151c20)); ui.c.stroke_rrect(r,0.0,1.0,t.s(0x39464d));
         let value=match idx {4|7=>format!("{}%",p.values[*idx]),5=>format!("{:+} st",p.values[*idx]),_=>["SOPRANO","ALTO/TENOR","LOW MALE","INSTRUMENT"][p.values[6].clamp(0,3) as usize].to_string()};
         ui.c.text(Font::new(10),x+8.0,w.y+281.0,muted,*name);
         ui.c.text(Font::new(13),x+8.0,w.y+296.0,cyan,&value);
