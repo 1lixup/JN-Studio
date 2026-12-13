@@ -211,6 +211,8 @@ pub fn items(s: &State, target: Target, nested: bool) -> Vec<PItem> {
             v.extend(section(s, false, |f| item(f, target), nested));
             v.push(PItem::col());
             v.push(PItem::head("Effects"));
+            v.push(PItem::new("TRIA Auto-Tune", Cmd::Plugin(PlugCmd::AutoTuneInsert { slot: None })));
+            v.push(PItem::sep());
             v.extend(section(s, true, |f| item(f, target), nested));
         }
         Target::Gen(_) | Target::Replace(_) => v.extend(section(s, false, |f| item(f, target), nested)),
