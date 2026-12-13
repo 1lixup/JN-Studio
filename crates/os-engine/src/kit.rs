@@ -358,7 +358,7 @@ mod tests {
         let mut names: Vec<&str> = SOUNDS.iter().map(|s| s.0).collect();
         names.sort_unstable();
         names.dedup();
-        assert_eq!(names.len(), 24)
+        assert_eq!(names.len(), 24);
         for (name, make) in SOUNDS {
             let (a, b) = (make(44100), make(44100));
             assert_eq!((a.left.clone(), a.right.clone()), (b.left.clone(), b.right.clone()), "{name}: repeatable");
