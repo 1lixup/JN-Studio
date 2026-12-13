@@ -5,6 +5,8 @@
 #[derive(Clone)]
 pub struct UiState {
     pub pos: (f32, f32),
+    /// Resizable panel dimensions in logical pixels.
+    pub size: (f32, f32),
     pub placed: bool,
     /// Retune ms, Flex cents, Humanize %, Vibrato %, Throat %, Transpose semitones, Voice, Amount %.
     pub values: [i32; 8],
@@ -16,7 +18,7 @@ pub struct UiState {
 }
 impl Default for UiState {
     fn default() -> Self {
-        Self { pos: (0.0, 0.0), placed: false, values: [20, 0, 0, 100, 100, 0, 1, 100], key: 0, scale: 0, notes: 0b1010_1011_0101, classic: false }
+        Self { pos: (0.0, 0.0), size: (560.0, 354.0), placed: false, values: [20, 0, 0, 100, 100, 0, 1, 100], key: 0, scale: 0, notes: 0b1010_1011_0101, classic: false }
     }
 }
 impl UiState {
