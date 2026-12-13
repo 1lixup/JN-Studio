@@ -67,6 +67,13 @@ pub fn correct_recording(path: &Path) -> Result<usize, String> {
                 .map_err(|e| e.to_string())?;
         }
         out.flush().map_err(|e| e.to_string())?;
+
+        // Keep the untouched take before replacing it with the corrected render.
+        // Never overwrite an existing backup: it is the user's original recording.
+        let backup = path.with_extension("original.wav");
+        if !backup.exists() {
+            std::fs::copy(path, &backup).map_err(|e| format!("could not preserve original take: {e}"))?;
+        }
         std::fs::rename(&temp, path).map_err(|e| e.to_string())?;
         Ok(())
     })();
