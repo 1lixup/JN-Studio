@@ -155,37 +155,8 @@ fn section(s: &State, effect: bool, mk: impl Fn(&Family) -> PItem + Copy, nested
             }
         }
     }
-    // TRIA's built-in Auto-Tune panel can be opened from the FX browser. This is an
-    // interface preview only; no audio-processing effect is inserted into the mixer.
-    if effect {
-        let preview = PItem::new("TRIA Auto-Tune (preview)", Cmd::Plugin(PlugCmd::AutoTunePreview));
-        match s.plugdb.prefs.menu_view {
-            MenuView::Simple => {
-                if v.iter().any(|item| item.head && item.label.as_ref() == "All") {
-                    v.push(preview);
-                } else {
-                    v.push(PItem::head("TRIA"));
-                    v.push(preview);
-                }
-            }
-            MenuView::Categories => {
-                if nested {
-                    v.push(PItem::head("Pitch"));
-                    v.push(preview);
-                } else {
-                    v.push(PItem::sub("Pitch (1)", vec![preview]));
-                }
-            }
-            MenuView::Vendor => {
-                if nested {
-                    v.push(PItem::head("JN Studio"));
-                    v.push(preview);
-                } else {
-                    v.push(PItem::sub("JN Studio", vec![preview]));
-                }
-            }
-        }
-    }
+    // Auto-Tune is listed as a real mixer effect by items(Target::Fx).
+    // Do not add the old preview-only entry here: it opened the panel without inserting a slot.
     v
 }
 
