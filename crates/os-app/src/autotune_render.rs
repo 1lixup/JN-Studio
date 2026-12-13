@@ -21,6 +21,11 @@ pub struct Settings {
     pub amount: f32,
     /// 0 = no humanization, 1 = maximum humanization.
     pub humanize: f32,
+    pub flex_cents: f32,
+    pub vibrato: f32,
+    pub throat: f32,
+    pub transpose: f32,
+    pub voice: usize,
 }
 
 impl Default for Settings {
@@ -30,6 +35,11 @@ impl Default for Settings {
             retune_ms: 35.0,
             amount: 1.0,
             humanize: 0.0,
+            flex_cents: 0.0,
+            vibrato: 100.0,
+            throat: 100.0,
+            transpose: 0.0,
+            voice: 1,
         }
     }
 }
@@ -64,11 +74,11 @@ pub fn correct_recording_with(path: &Path, settings: Settings) -> Result<usize, 
     values[plumbline::NOTES] = f32::from(custom_mask);
     values[plumbline::RETUNE] = settings.retune_ms.clamp(0.0, 400.0);
     values[plumbline::HUMANIZE] = settings.humanize.clamp(0.0, 1.0) * 100.0;
-    values[plumbline::FLEX] = 0.0;
-    values[plumbline::VIBRATO] = 100.0;
-    values[plumbline::THROAT] = 100.0;
-    values[plumbline::TRANSPOSE] = 0.0;
-    values[plumbline::VOICE] = 1.0; // Alto/Tenor default; UI voice selector will override this.
+    values[plumbline::FLEX] = settings.flex_cents.clamp(0.0, 200.0);
+    values[plumbline::VIBRATO] = settings.vibrato.clamp(0.0, 200.0);
+    values[plumbline::THROAT] = settings.throat.clamp(50.0, 200.0);
+    values[plumbline::TRANSPOSE] = settings.transpose.clamp(-24.0, 24.0);
+    values[plumbline::VOICE] = settings.voice.clamp(0, 3) as f32;
     values[plumbline::AMOUNT] = settings.amount.clamp(0.0, 1.0) * 100.0;
     values[plumbline::MIX] = 100.0;
     values[plumbline::OUTPUT_GAIN] = 0.0;
