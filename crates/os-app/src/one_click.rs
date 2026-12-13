@@ -302,33 +302,10 @@ impl App {
         let rate = r.rate.unwrap_or(48000).max(1);
         self.state.message = Some(match r.recorder.map_or(Err("no recorder".into()), Recorder::join) {
             Ok((path, frames)) if frames * 1000 >= u64::from(rate) => {
-                // Auto-Tune is applied only to the newly recorded playlist take. The song and all
-                // existing clips remain untouched; on any processing error the original WAV is kept.
-                let tune_note = if r.editor {
-                    None
-                } else {
-                    match crate::autotune_render::correct_recording_with(&path, {
-                        let p = &self.state.autotune;
-                        let mask = match p.scale { 0 => os_dsp::autotune::Scale::MAJOR, 1 => os_dsp::autotune::Scale::MINOR, 2 => 0b1001_0101_0101, _ => p.notes };
-                        crate::autotune_render::Settings {
-                            scale: os_dsp::autotune::Scale { root: p.key as u8, mask },
-                            retune_ms: p.values[0] as f32,
-                            amount: p.values[7] as f32 / 100.0,
-                            humanize: p.values[2] as f32 / 100.0,
-                            flex_cents: p.values[1] as f32,
-                            vibrato: p.values[3] as f32,
-                            throat: p.values[4] as f32,
-                            transpose: p.values[5] as f32,
-                            voice: p.values[6] as usize,
-                        }
-                    }) {
-                        Ok(n) if n > 0 => Some(format!("Auto-Tune corrected {n} vocal regions")),
-                        Ok(_) => Some("Auto-Tune: no stable vocal notes detected; original take kept".into()),
-                        Err(e) => Some(format!("Auto-Tune failed; original take kept ({e})")),
-                    }
-                };
+                // Playlist takes are routed through the selected mixer insert. Auto-Tune is a
+                // real insert there, before the other effects, rather than destructively rewriting
+                // the WAV after recording.
                 let placed = if r.editor { self.take_to_editor(&path) } else { self.place_take(&path, frames, rate, r.start_tick) };
-                let placed = tune_note.map_or(placed.clone(), |n| format!("{placed} · {n}"));
                 match capture().dropped() {
                     0 => placed,
                     lost => format!("{placed} ({lost} frames were lost: the disk was too slow)"),
@@ -352,7 +329,35 @@ impl App {
         let track = crate::playlist::free_track(s, 0, start, start + len.max(1));
         let text = path.to_string_lossy();
         match crate::playlist::add_audio_clip_as(s, &text, track, start, RECORDED) {
-            Some(_) => format!("Recorded {}", path.file_name().map(|n| n.to_string_lossy()).unwrap_or_default()),
+            Some(_) => {
+                // Put the recorded vocal channel on the insert the user was working on.
+                // Keep Auto-Tune in slot 1 so the remaining insert effects hear the tuned voice.
+                let mixer_track = s.selected_mixer;
+                if let Some(channel) = s.project.channels.last_mut() {
+                    channel.mixer_track = mixer_track;
+                }
+                let tune_state = crate::autotune_ui::slot_state(&s.autotune);
+                if let Some(mixer) = s.project.mixer.iter_mut().find(|m| m.index == mixer_track) {
+                    if let Some(existing) = mixer.slots.iter().position(|slot| slot.as_ref().is_some_and(|p| p.name == "TRIA Auto-Tune")) {
+                        if let Some(slot) = mixer.slots[existing].as_mut() {
+                            slot.state = tune_state.clone();
+                        }
+                        mixer.slot_on[existing] = true;
+                    } else if mixer.slots.last().is_some_and(Option::is_none) {
+                        for k in (1..mixer.slots.len()).rev() {
+                            mixer.slots[k] = mixer.slots[k - 1].take();
+                            mixer.slot_on[k] = mixer.slot_on[k - 1];
+                            mixer.slot_mix[k] = mixer.slot_mix[k - 1];
+                        }
+                        mixer.slots[0] = Some(os_model::SlotPlugin { name: "TRIA Auto-Tune".into(), state: tune_state });
+                        mixer.slot_on[0] = true;
+                        mixer.slot_mix[0] = 1.0;
+                        s.autotune.slot = Some((mixer_track, 0));
+                    }
+                }
+                self.transport.update(&s.project);
+                format!("Recorded {}", path.file_name().map(|n| n.to_string_lossy()).unwrap_or_default())
+            }
             None => format!("{text} could not be read"),
         }
     }
