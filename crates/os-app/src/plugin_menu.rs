@@ -31,6 +31,8 @@ pub enum PlugCmd {
     Replace { index: usize, row: usize },
     /// Effect `index` (into `Plugins::effects`) into the selected mixer track: slot `slot`, else its first empty slot.
     Effect { index: usize, slot: Option<u8> },
+    /// Open TRIA's built-in Auto-Tune interface preview (not an audio processor yet).
+    AutoTunePreview,
     /// Find new plugins (a background scan).
     Find,
     /// Settings > Plugins.
@@ -151,11 +153,10 @@ fn section(s: &State, effect: bool, mk: impl Fn(&Family) -> PItem + Copy, nested
             }
         }
     }
-    // TRIA's built-in Auto-Tune placeholder is listed in the FX browser so users can find
-    // the upcoming effect before its audio processor is hosted. It is deliberately disabled:
-    // selecting it must not pretend that audio correction is already connected.
+    // TRIA's built-in Auto-Tune panel can be opened from the FX browser. This is an
+    // interface preview only; no audio-processing effect is inserted into the mixer.
     if effect {
-        let preview = PItem::new("TRIA Auto-Tune (preview)", Cmd::Nothing).off();
+        let preview = PItem::new("TRIA Auto-Tune (preview)", Cmd::Plugin(PlugCmd::AutoTunePreview));
         match s.plugdb.prefs.menu_view {
             MenuView::Simple => {
                 if v.iter().any(|item| item.head && item.label.as_ref() == "All") {
@@ -261,6 +262,10 @@ pub fn run(app: &mut App, c: PlugCmd) -> Option<String> {
         PlugCmd::GeneratorOnTrack { index, track, tick } => add_generator_on_track(app, index, track, tick),
         PlugCmd::Replace { index, row } => replace_generator(app, index, row),
         PlugCmd::Effect { index, slot } => add_effect(app, index, slot),
+        PlugCmd::AutoTunePreview => {
+            app.act(crate::app::Action::ToggleWin(crate::app::Win::AutoTune));
+            None
+        }
         PlugCmd::Find => {
             app.start_scan(Mode::Changed);
             None
