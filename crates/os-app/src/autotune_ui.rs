@@ -53,6 +53,45 @@ impl UiState {
 }
 
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rotary_values_clamp_to_their_real_parameter_ranges() {
+        let mut ui = UiState::default();
+        ui.set_rotary(0, 137);
+        ui.set_rotary(1, 83);
+        ui.set_rotary(2, 47);
+        ui.set_rotary(3, 161);
+        assert_eq!(&ui.values[..4], &[137, 83, 47, 161]);
+        ui.set_rotary(0, 900);
+        ui.set_rotary(1, -20);
+        ui.set_rotary(2, 500);
+        ui.set_rotary(3, -1);
+        assert_eq!(&ui.values[..4], &[400, 0, 100, 0]);
+    }
+
+    #[test]
+    fn rotary_values_are_written_to_the_native_effect_state() {
+        use os_dsp::plumbline as p;
+        let mut ui = UiState::default();
+        ui.set_rotary(0, 137);
+        ui.set_rotary(1, 83);
+        ui.set_rotary(2, 47);
+        ui.set_rotary(3, 161);
+        let bytes = slot_state(&ui);
+        let value = |index: usize| {
+            let at = index * 4;
+            i32::from_le_bytes(bytes[at..at + 4].try_into().unwrap())
+        };
+        assert_eq!(value(p::RETUNE), 137);
+        assert_eq!(value(p::FLEX), 83);
+        assert_eq!(value(p::HUMANIZE), 47);
+        assert_eq!(value(p::VIBRATO), 161);
+    }
+}
+
 /// Encodes the visible controls into Plumbline's persistent native-effect state.
 pub fn slot_state(ui: &UiState) -> Vec<u8> {
     use os_dsp::plumbline as p;
