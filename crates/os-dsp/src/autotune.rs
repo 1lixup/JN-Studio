@@ -13,7 +13,7 @@ pub struct Scale { pub root: u8, pub mask: u16 }
 
 impl Scale {
     pub const CHROMATIC: Self = Self { root: 0, mask: 0x0fff };
-    pub const MAJOR: u16 = 0b1010_1010_1011;
+    pub const MAJOR: u16 = 0b1010_1011_0101;
     pub const MINOR: u16 = 0b0101_1010_1101;
     pub const fn major(root: u8) -> Self { Self { root: root % 12, mask: Self::MAJOR } }
     pub const fn minor(root: u8) -> Self { Self { root: root % 12, mask: Self::MINOR } }
