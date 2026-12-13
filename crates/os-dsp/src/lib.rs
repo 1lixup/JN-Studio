@@ -22,6 +22,7 @@
 // audio/channel-filter.md, plugins/image-line-curves.md, plugins/lemon-slicer.md §3
 
 pub mod articulator;
+pub mod autotune;
 pub mod channel_filter;
 pub mod curve;
 pub mod glide;
