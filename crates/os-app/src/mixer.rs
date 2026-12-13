@@ -348,7 +348,8 @@ pub fn hit(app: &mut App, h: MHit) -> Option<String> {
     let (ctrl, shift) = (app.ctrl, app.shift);
     let at = app.mouse;
     let s = &mut app.state;
-    match h {
+    let mut open_autotune = false;
+    let result = match h {
         MHit::Strip(n) => {
             select(s, n, ctrl);
             if shift {
@@ -404,7 +405,11 @@ pub fn hit(app: &mut App, h: MHit) -> Option<String> {
         }
         MHit::SlotName(i) => {
             let t = s.selected_mixer;
-            if slot_name(s, t, i).is_some() {
+            let native = track(s, t).and_then(|m| m.slots.get(usize::from(i))?.as_ref()).is_some_and(|p| p.name == "TRIA Auto-Tune");
+            if native {
+                s.autotune.slot = Some((t, i));
+                open_autotune = true;
+            } else if slot_name(s, t, i).is_some() {
                 s.mixer.pending.push(FxReq::Toggle { track: t, slot: i });
             } else {
                 pick_effect(s, i);
@@ -452,7 +457,11 @@ pub fn hit(app: &mut App, h: MHit) -> Option<String> {
             None
         }
         MHit::Scale | MHit::EqGraph => None,
+    };
+    if open_autotune {
+        app.act(crate::app::Action::ToggleWin(crate::app::Win::AutoTune));
     }
+    result
 }
 
 // ---------------------------------------------------------------------------------------------------------
