@@ -302,7 +302,19 @@ impl App {
         let rate = r.rate.unwrap_or(48000).max(1);
         self.state.message = Some(match r.recorder.map_or(Err("no recorder".into()), Recorder::join) {
             Ok((path, frames)) if frames * 1000 >= u64::from(rate) => {
+                // Auto-Tune is applied only to the newly recorded playlist take. The song and all
+                // existing clips remain untouched; on any processing error the original WAV is kept.
+                let tune_note = if r.editor {
+                    None
+                } else {
+                    match crate::autotune_render::correct_recording(&path) {
+                        Ok(n) if n > 0 => Some(format!("Auto-Tune corrected {n} vocal regions")),
+                        Ok(_) => Some("Auto-Tune: no stable vocal notes detected; original take kept".into()),
+                        Err(e) => Some(format!("Auto-Tune failed; original take kept ({e})")),
+                    }
+                };
                 let placed = if r.editor { self.take_to_editor(&path) } else { self.place_take(&path, frames, rate, r.start_tick) };
+                let placed = tune_note.map_or(placed.clone(), |n| format!("{placed} · {n}"));
                 match capture().dropped() {
                     0 => placed,
                     lost => format!("{placed} ({lost} frames were lost: the disk was too slow)"),
