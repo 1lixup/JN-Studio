@@ -2095,7 +2095,7 @@ impl App {
             self.invalidate();
             return;
         }
-        let tool = |w: &Win| matches!(w, Win::Perf | Win::Tapper | Win::Touch | Win::Strum | Win::Arp | Win::PianoDlg);
+        let tool = |w: &Win| matches!(w, Win::Perf | Win::Tapper | Win::Touch | Win::Strum | Win::Arp | Win::PianoDlg | Win::AutoTune);
         if let Some(&w) = self.state.z.last().filter(|w| !self.state.no_focus && tool(w)) {
             self.act(Action::CloseWin(w));
             self.invalidate();
@@ -3233,6 +3233,7 @@ impl App {
             Win::Perf => Some(views::perf::rect(s)),
             Win::Tapper => Some(views::tapper::rect(s)),
             Win::AutoTune => Some(views::autotune::rect(s)),
+            Win::AutoTune => Some(views::autotune::rect(s)),
             Win::Touch => Some(views::touch::rect(s)),
             Win::Strum => Some(views::strum::rect(s)),
             Win::Arp => Some(views::arpeggiate::rect(s)),
@@ -3675,6 +3676,7 @@ impl App {
                 self.invalidate();
                 return true;
             }
+            Some(Win::AutoTune) => { self.state.hide(Win::AutoTune); self.invalidate(); return true; }
             Some(Win::Tapper) => {
                 self.state.hide(Win::Tapper);
                 self.invalidate();
@@ -9094,6 +9096,18 @@ impl App {
                 }
             }
             Action::ToggleWin(Win::Perf) => self.toggle_perf(),
+            Action::ToggleWin(Win::AutoTune) => {
+                if s.shown(Win::AutoTune) && s.in_front(Win::AutoTune) { s.hide(Win::AutoTune); }
+                else {
+                    if !s.autotune.placed {
+                        let w=s.work_rect(); let (pw,ph)=views::autotune::SIZE;
+                        s.autotune.pos=((w.x+(w.w-pw)/2.0).max(4.0),(w.y+(w.h-ph)/2.0).max(views::work_y(s)));
+                        s.autotune.placed=true;
+                    }
+                    s.raise(Win::AutoTune);
+                }
+                self.invalidate();
+            },
             Action::ToggleWin(Win::Tapper) => self.toggle_tapper(),
             Action::ToggleWin(Win::Touch) => self.toggle_touch(),
             Action::ToggleWin(w) => {
@@ -9304,6 +9318,7 @@ impl App {
                     }
                     Win::Perf => s.perf.pos,
                     Win::Tapper => s.tapper.pos,
+                    Win::AutoTune => s.autotune.pos,
                     Win::AutoTune => s.autotune.pos,
                     Win::Touch => s.touch.pos,
                     Win::Strum => s.strum.pos,
