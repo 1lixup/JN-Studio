@@ -316,13 +316,13 @@ fn insert_autotune(app: &mut App, requested: Option<u8>) -> Option<String> {
             .and_then(|m| m.slots.iter().position(Option::is_none))
             .map(|k| k as u8)
     })?;
-    let values = os_dsp::plumbline::defaults();
-    let state: Vec<u8> = values.iter().map(|v| (*v as i32).to_le_bytes()).flatten().collect();
+    let state = crate::autotune_ui::slot_state(&app.state.autotune);
     let Some(m) = app.state.project.mixer.iter_mut().find(|m| m.index == track) else { return None };
     let Some(target) = m.slots.get_mut(usize::from(slot)) else { return Some("No mixer FX slot available".into()) };
     *target = Some(os_model::SlotPlugin { name: "TRIA Auto-Tune".into(), state });
     m.slot_on[usize::from(slot)] = true;
     m.slot_mix[usize::from(slot)] = 1.0;
+    app.state.autotune.slot = Some((track, slot));
     app.transport.update(&app.state.project);
     app.state.piano.dirty = true;
     app.act(crate::app::Action::ToggleWin(crate::app::Win::AutoTune));

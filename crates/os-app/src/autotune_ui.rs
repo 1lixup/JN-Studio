@@ -15,10 +15,12 @@ pub struct UiState {
     pub scale: usize,
     pub notes: u16,
     pub classic: bool,
+    /// Mixer track and FX slot currently edited by the floating Auto-Tune panel.
+    pub slot: Option<(u16, u8)>,
 }
 impl Default for UiState {
     fn default() -> Self {
-        Self { pos: (0.0, 0.0), size: (560.0, 354.0), placed: false, values: [20, 0, 0, 100, 100, 0, 1, 100], key: 0, scale: 0, notes: 0b1010_1011_0101, classic: false }
+        Self { pos: (0.0, 0.0), size: (560.0, 354.0), placed: false, values: [20, 0, 0, 100, 100, 0, 1, 100], key: 0, scale: 0, notes: 0b1010_1011_0101, classic: false, slot: None }
     }
 }
 impl UiState {
@@ -36,4 +38,29 @@ impl UiState {
             _ => {}
         }
     }
+}
+
+
+/// Encodes the visible controls into Plumbline's persistent native-effect state.
+pub fn slot_state(ui: &UiState) -> Vec<u8> {
+    use os_dsp::plumbline as p;
+    let mut v = p::defaults();
+    v[p::KEY] = (ui.key + 1).min(12) as f32;
+    v[p::SCALE] = match ui.scale {
+        0 => p::key_scale::SCALE_MAJOR as f32,
+        1 => p::key_scale::SCALE_MINOR as f32,
+        2 => 3.0,
+        _ => p::key_scale::SCALE_CUSTOM as f32,
+    };
+    v[p::NOTES] = f32::from(ui.notes);
+    v[p::RETUNE] = ui.values[0] as f32;
+    v[p::FLEX] = ui.values[1] as f32;
+    v[p::HUMANIZE] = ui.values[2] as f32;
+    v[p::VIBRATO] = ui.values[3] as f32;
+    v[p::THROAT] = ui.values[4] as f32;
+    v[p::TRANSPOSE] = ui.values[5] as f32;
+    v[p::VOICE] = ui.values[6] as f32;
+    v[p::AMOUNT] = ui.values[7] as f32;
+    v[p::MIX] = 100.0;
+    v.iter().map(|x| (*x as i32).to_le_bytes()).flatten().collect()
 }
