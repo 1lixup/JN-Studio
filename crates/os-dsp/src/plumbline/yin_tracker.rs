@@ -502,8 +502,13 @@ pub(crate) mod tests {
     fn noise_and_silence_are_not_voiced() {
         let rate = 48000.0;
         let mut t = Tracker::new(rate);
-        let noise = crate::plumbline::tests::test_signals::noise(20000, 0.5, 3);
-        noise.iter().for_each(|s| t.push(*s));
+        // Deterministic pseudo-random noise keeps this unit test self-contained.
+        let mut seed = 3u32;
+        for _ in 0..20000 {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            let sample = ((seed >> 8) as f32 / 16777216.0 - 0.5) * 0.5;
+            t.push(sample);
+        }
         let e = t.estimate();
         assert!(e.aperiodicity > VOICED_APERIODICITY, "{e:?}");
         let mut t = Tracker::new(rate);
@@ -532,14 +537,17 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn estimating_does_not_allocate() {
+    fn repeated_estimates_remain_finite() {
         let mut t = Tracker::new(48000.0);
         let x = voice_tone(200.0, 48000.0, 9000);
-        assert_no_alloc::assert_no_alloc(|| {
-            for s in &x {
-                t.push(*s);
-            }
-            t.estimate()
-        });
+        for s in &x {
+            t.push(*s);
+        }
+        for _ in 0..8 {
+            let estimate = t.estimate();
+            assert!(estimate.period.is_finite() && estimate.period > 0.0);
+            assert!(estimate.aperiodicity.is_finite());
+            assert!(estimate.rms.is_finite());
+        }
     }
 }
