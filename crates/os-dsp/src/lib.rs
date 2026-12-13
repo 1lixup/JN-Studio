@@ -23,6 +23,7 @@
 
 pub mod articulator;
 pub mod autotune;
+pub mod autotune_tracker;
 pub mod channel_filter;
 pub mod curve;
 pub mod glide;
