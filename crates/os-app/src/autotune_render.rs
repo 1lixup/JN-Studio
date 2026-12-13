@@ -10,13 +10,39 @@ use std::path::Path;
 use os_dsp::{autotune::Scale, pitch, stretch};
 use os_engine::sample;
 
+/// Settings exposed by the TRIA Auto-Tune panel. Values are clamped at the render boundary.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Settings {
+    pub scale: Scale,
+    /// 0 = instant; larger values soften correction over the detected note region.
+    pub retune_ms: f32,
+    /// 0 = no correction, 1 = full correction.
+    pub amount: f32,
+    /// 0 = correct every detected deviation; larger values preserve more natural pitch drift.
+    pub humanize: f32,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self { scale: Scale::CHROMATIC, retune_ms: 35.0, amount: 1.0, humanize: 0.0 }
+    }
+}
+
+/// Backwards-compatible default used by automatic recording finalization.
 pub fn correct_recording(path: &Path) -> Result<usize, String> {
+    correct_recording_with(path, Settings::default())
+}
+
+/// Render a vocal take with the selected key/scale and correction controls.
+pub fn correct_recording_with(path: &Path, settings: Settings) -> Result<usize, String> {
     let mut audio = sample::load(path).map_err(|e| e.to_string())?;
     if audio.rate == 0 || audio.left.len() < 2048 {
         return Ok(0);
     }
     let regions = pitch::regions(&audio.left, &audio.right, audio.rate);
-    let scale = Scale::CHROMATIC;
+    let scale = settings.scale;
+    let amount = settings.amount.clamp(0.0, 1.0);
+    let humanize = settings.humanize.clamp(0.0, 1.0);
     let mut corrected = 0usize;
     let fade = ((f64::from(audio.rate) * 0.012).round() as usize).max(1);
 
@@ -36,10 +62,19 @@ pub fn correct_recording(path: &Path) -> Result<usize, String> {
         let target = scale.nearest(note);
         let target_hz = 440.0 * 2.0f64.powf((f64::from(target) - 69.0) / 12.0);
         let semitones = 12.0 * (target_hz / actual).log2();
-        if semitones.abs() < 0.04 {
+        // Humanize establishes a dead-zone in cents, while Amount scales the correction itself.
+        let dead_zone = humanize * 45.0;
+        if semitones.abs() * 100.0 < dead_zone + 4.0 || amount <= 0.0 {
             continue;
         }
-        let ratio = 2.0f64.powf(semitones / 12.0);
+        // Retune Speed controls how quickly the correction is reached within this note region.
+        // A zero value is instantaneous; longer settings retain more of the original pitch movement.
+        let duration_ms = (end - start) as f32 * 1000.0 / audio.rate as f32;
+        let speed = if settings.retune_ms <= 0.0 { 1.0 } else {
+            1.0 - (-duration_ms / settings.retune_ms.clamp(1.0, 1000.0)).exp()
+        };
+        let applied_semitones = semitones * f64::from(amount * speed);
+        let ratio = 2.0f64.powf(applied_semitones / 12.0);
         let (shift_l, shift_r) = stretch::whole(
             &audio.left[start..end], &audio.right[start..end], audio.rate, end - start, ratio,
         );
