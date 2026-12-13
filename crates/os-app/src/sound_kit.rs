@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // This file is part of Lemon Studio: https://github.com/ItsAlphaNeon/Lemon-Studio
 
-//! The TRIA Starter Kit as files: the eighteen drum sounds of `os_engine::kit`, written once as WAVs into `Sounds/TRIA Starter Kit` of
+//! The TRIA Starter Kit as files: the twenty-four drum and bass sounds of `os_engine::kit`, written once as WAVs into `Sounds/TRIA Starter Kit` of
 //! the user folder (the folder the Android build keeps its starter kit in too) and shown in the Browser as the folder
 //! "TRIA Starter Kit". Made from maths alone, so they are free to ship with the app (GPL 3.0 or later). Made once: a kit the
 //! user deleted, or took out of the Browser, stays gone.
@@ -106,7 +106,7 @@ mod tests {
         d
     }
 
-    /// The kit is made once: eighteen WAVs that read back as audio, in `Sounds/TRIA Starter Kit`, listed in the Browser as
+    /// The kit is made once: twenty-four WAVs that read back as audio, in `Sounds/TRIA Starter Kit`, listed in the Browser as
     /// "TRIA Starter Kit" (once); a second call does nothing, and a folder the user deleted is not made again.
     #[test]
     fn the_kit_is_made_once_and_the_browser_lists_it() {
@@ -118,7 +118,7 @@ mod tests {
         let dir = root.join("Sounds").join("TRIA Starter Kit");
         let mut names: Vec<String> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
         names.sort();
-        assert_eq!(names.len(), 18);
+        assert_eq!(names.len(), 24)
         assert!(names.contains(&"Kick Deep.wav".to_string()) && names.contains(&"Crash.wav".to_string()));
         for n in &names {
             let s = os_engine::sample::load(&dir.join(n)).unwrap_or_else(|e| panic!("{n}: {e}"));
