@@ -3233,7 +3233,6 @@ impl App {
             Win::Perf => Some(views::perf::rect(s)),
             Win::Tapper => Some(views::tapper::rect(s)),
             Win::AutoTune => Some(views::autotune::rect(s)),
-            Win::AutoTune => Some(views::autotune::rect(s)),
             Win::Touch => Some(views::touch::rect(s)),
             Win::Strum => Some(views::strum::rect(s)),
             Win::Arp => Some(views::arpeggiate::rect(s)),
@@ -9318,7 +9317,6 @@ impl App {
                     }
                     Win::Perf => s.perf.pos,
                     Win::Tapper => s.tapper.pos,
-                    Win::AutoTune => s.autotune.pos,
                     Win::AutoTune => s.autotune.pos,
                     Win::Touch => s.touch.pos,
                     Win::Strum => s.strum.pos,
