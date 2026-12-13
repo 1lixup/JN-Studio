@@ -1,7 +1,7 @@
 // Copyright (C) 2026 JN Studio
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! TRIA Auto-Tune: classic Antares-inspired studio layout, retaining the existing controls.
+//! TRIA Auto-Tune: classic studio pitch-correction layout.
 use os_ui::{Font, Rect};
 use super::FrameInfo;
 use crate::app::{Action, State, Ui, Win};
@@ -16,32 +16,35 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
     let t = ui.t;
     let w = rect(s);
     let p = &s.autotune;
-    // Keep the complete studio-style panel proportional when the floating window is resized.
     let k = (w.w / 680.0).min(w.h / 430.0);
     let px = |v: f32| v * k;
     let rr = |x: f32, y: f32, ww: f32, hh: f32| Rect::new(w.x + px(x), w.y + px(y), px(ww), px(hh));
     let fs = |v: f32| Font::new((v * k).max(8.0) as u16);
-    let cyan = t.s(0x36c4e5);
-    let cyan_dim = t.s(0x267f98);
-    let muted = t.s(0x89949a);
-    let panel = t.s(0x171a1d);
-    let inset = t.s(0x0d1012);
-    let edge = t.s(0x343b40);
+    let c = |v| t.s(v);
+    let cyan = c(0x36c4e5);
+    let cyan_hi = c(0x55d8ef);
+    let cyan_low = c(0x1c7187);
+    let silver = c(0x778188);
+    let muted = c(0x92999d);
+    let black = c(0x080a0b);
+    let body = c(0x1b1e21);
+    let inset = c(0x0b0d0f);
+    let edge = c(0x41484c);
 
-    // Main chassis and restrained, non-futuristic header.
-    ui.c.fill_rect(w, t.s(0x080a0b));
-    ui.c.fill_rect(w.inset(px(2.0)), t.s(0x202428));
-    ui.c.fill_rect(rr(2.0, 2.0, 676.0, 34.0), t.s(0x111518));
-    ui.c.fill_rect(rr(2.0, 35.0, 676.0, 1.0), t.s(0x050607));
+    // Outer hardware frame and brushed-metal header.
+    ui.c.fill_rect(w, black);
+    ui.c.fill_rect(w.inset(px(2.0)), c(0x24282b));
+    ui.c.fill_rect(rr(2.0, 2.0, 676.0, 36.0), c(0x111416));
+    ui.c.fill_rect(rr(2.0, 36.0, 676.0, 1.0), c(0x050607));
     ui.hit(w, Action::Swallow, "");
-    ui.hit(rr(2.0, 2.0, 632.0, 32.0), Action::WinDrag(Win::AutoTune), "Drag to move Auto-Tune");
-    ui.c.text(fs(17.0), w.x + px(14.0), w.y + px(10.0), t.text, "TRIA  |  AUTO-TUNE");
-    let close = rr(654.0, 10.0, 13.0, 13.0);
+    ui.hit(rr(2.0, 2.0, 630.0, 34.0), Action::WinDrag(Win::AutoTune), "Drag to move Auto-Tune");
+    ui.c.text(fs(16.0), w.x + px(14.0), w.y + px(12.0), c(0xe0e4e5), "TRIA");
+    ui.c.text(fs(10.0), w.x + px(53.0), w.y + px(16.0), muted, "AUTO-TUNE  |  PITCH CORRECTION");
+    let close = rr(654.0, 12.0, 13.0, 13.0);
     let hov = ui.hit(close.outset(px(4.0)), Action::CloseWin(Win::AutoTune), "Close Auto-Tune");
     icons::draw(ui.c, Icon::Close, close, if hov { cyan } else { muted });
 
-    // Existing four top-level selectors remain unchanged and fully interactive.
-    ui.c.text(fs(10.0), w.x + px(14.0), w.y + px(44.0), muted, "PITCH CORRECTION");
+    // Compact selector strip, like a studio plugin's top control rail.
     let top = [
         ("INPUT TYPE", "ALTO / TENOR"),
         ("KEY", ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"][p.key]),
@@ -49,61 +52,84 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
         ("MODE", if p.classic { "CLASSIC" } else { "STANDARD" }),
     ];
     for (i, (name, value)) in top.iter().enumerate() {
-        let x = 14.0 + i as f32 * 164.0;
-        let r = rr(x, 56.0, 154.0, 38.0);
+        let x = 12.0 + i as f32 * 165.0;
+        let r = rr(x, 48.0, 158.0, 35.0);
         ui.c.fill_rect(r, inset);
         ui.c.stroke_rrect(r, 0.0, px(1.0), edge);
-        ui.c.text(fs(9.0), w.x + px(x + 8.0), w.y + px(61.0), muted, *name);
-        ui.c.text(fs(13.0), w.x + px(x + 8.0), w.y + px(76.0), cyan, *value);
+        ui.c.text(fs(8.0), w.x + px(x + 7.0), w.y + px(53.0), muted, *name);
+        ui.c.text(fs(12.0), w.x + px(x + 7.0), w.y + px(68.0), cyan_hi, *value);
         if i > 0 {
             ui.hit(r, Action::AutoTune(if i == 1 { 8 } else if i == 2 { 9 } else { 10 }), "Tap to change setting");
         }
     }
 
-    // Dark, sculpted control bed: four existing knobs flank a large central tuning display.
-    ui.c.fill_rect(rr(12.0, 105.0, 656.0, 180.0), t.s(0x121619));
-    ui.c.stroke_rrect(rr(12.0, 105.0, 656.0, 180.0), 2.0, px(1.0), t.s(0x2c3439));
-    ui.c.fill_rect(rr(14.0, 106.0, 652.0, 2.0), t.s(0x252d32));
+    // Sculpted central control bed with angled side cheeks.
+    ui.c.fill_rect(rr(10.0, 91.0, 660.0, 205.0), c(0x111416));
+    ui.c.fill_polygon(&[
+        (w.x + px(12.0),w.y + px(101.0)),(w.x + px(150.0),w.y + px(101.0)),
+        (w.x + px(215.0),w.y + px(288.0)),(w.x + px(12.0),w.y + px(288.0))
+    ], c(0x252a2e));
+    ui.c.fill_polygon(&[
+        (w.x + px(668.0),w.y + px(101.0)),(w.x + px(530.0),w.y + px(101.0)),
+        (w.x + px(465.0),w.y + px(288.0)),(w.x + px(668.0),w.y + px(288.0))
+    ], c(0x252a2e));
+    ui.c.fill_rect(rr(212.0, 100.0, 256.0, 188.0), c(0x171b1e));
+    ui.c.polyline(&[(w.x+px(150.0),w.y+px(101.0)),(w.x+px(215.0),w.y+px(288.0))],px(1.0),c(0x41484d));
+    ui.c.polyline(&[(w.x+px(530.0),w.y+px(101.0)),(w.x+px(465.0),w.y+px(288.0))],px(1.0),c(0x41484d));
+    ui.c.stroke_rrect(rr(10.0, 91.0, 660.0, 205.0), 1.0, px(1.0), c(0x30383d));
 
-    // Central circular meter. The current engine exposes the parameters here, not a live note
-    // telemetry value, so the centre is deliberately branded rather than showing a false pitch.
-    let cx = w.x + px(340.0);
-    let cy = w.y + px(194.0);
-    ui.c.fill_circle(cx, cy, px(83.0), t.s(0x090c0e));
-    ui.c.stroke_circle(cx, cy, px(83.0), px(3.0), t.s(0x424b50));
-    ui.c.stroke_circle(cx, cy, px(73.0), px(5.0), t.s(0x273239));
-    ui.c.stroke_circle(cx, cy, px(66.0), px(2.0), cyan_dim);
-    ui.c.fill_circle(cx, cy, px(56.0), t.s(0x17232a));
-    ui.c.stroke_circle(cx, cy, px(55.0), px(1.0), t.s(0x3d5964));
-    ui.c.text_center(fs(22.0), rr(286.0, 178.0, 108.0, 28.0), cyan, "TRIA");
-    ui.c.text_center(fs(9.0), rr(290.0, 207.0, 100.0, 16.0), muted, "PITCH ENGINE");
-    ui.c.fill_rrect(rr(311.0, 248.0, 58.0, 16.0), 3.0, t.s(0x20282d));
-    ui.c.text_center(fs(8.0), rr(311.0, 248.0, 58.0, 16.0), muted, "TUNING");
+    // Large central tuning dial with engraved ticks and a restrained cyan scale.
+    let (cx, cy) = (w.x + px(340.0), w.y + px(190.0));
+    ui.c.fill_circle(cx, cy, px(91.0), c(0x090b0d));
+    ui.c.stroke_circle(cx, cy, px(91.0), px(2.0), c(0x555d62));
+    ui.c.fill_circle(cx, cy, px(82.0), c(0x161b1e));
+    ui.c.stroke_circle(cx, cy, px(77.0), px(5.0), c(0x30383d));
+    ui.c.arc(cx, cy, px(77.0), -2.42, 1.50, px(3.0), cyan_low);
+    ui.c.arc(cx, cy, px(77.0), -0.92, 1.28, px(3.0), cyan);
+    ui.c.fill_circle(cx, cy, px(65.0), c(0x0d1114));
+    ui.c.stroke_circle(cx, cy, px(64.0), px(1.0), c(0x46545b));
+    for i in 0..25 {
+        let a = -2.45 + i as f32 * (4.90 / 24.0);
+        let r0 = if i % 2 == 0 { 83.0 } else { 85.0 };
+        let r1 = 89.0;
+        let x0 = cx + a.cos() * px(r0);
+        let y0 = cy + a.sin() * px(r0);
+        let x1 = cx + a.cos() * px(r1);
+        let y1 = cy + a.sin() * px(r1);
+        ui.c.polyline(&[(x0,y0),(x1,y1)],px(if i % 2 == 0 {1.4} else {0.8}), if i % 4 == 0 { cyan } else { silver });
+    }
+    ui.c.text_center(fs(21.0), rr(292.0, 174.0, 96.0, 28.0), cyan_hi, "TRIA");
+    ui.c.text_center(fs(8.0), rr(294.0, 202.0, 92.0, 16.0), muted, "PITCH METER");
+    ui.c.fill_rrect(rr(312.0, 265.0, 56.0, 15.0), 3.0, c(0x090b0d));
+    ui.c.text_center(fs(8.0), rr(312.0, 265.0, 56.0, 15.0), silver, "HOLD");
 
-    // Knobs retain their original parameter indices, values, labels and tap actions.
+    // Four existing controls: same parameters, indices, displayed values and tap actions.
     let knobs = [
-        (100.0, 157.0, "RETUNE SPEED", format!("{} ms", p.values[0]), 0usize),
-        (215.0, 235.0, "FLEX-TUNE", format!("{} ct", p.values[1]), 1usize),
-        (465.0, 157.0, "HUMANIZE", format!("{}%", p.values[2]), 2usize),
-        (580.0, 235.0, "NATURAL VIBRATO", format!("{}%", p.values[3]), 3usize),
+        (104.0, 151.0, "RETUNE SPEED", format!("{} ms", p.values[0]), 0usize),
+        (202.0, 235.0, "FLEX-TUNE", format!("{} ct", p.values[1]), 1usize),
+        (478.0, 151.0, "HUMANIZE", format!("{}%", p.values[2]), 2usize),
+        (576.0, 235.0, "NATURAL VIBRATO", format!("{}%", p.values[3]), 3usize),
     ];
     for (x, y, name, value, idx) in knobs {
-        let c_x = w.x + px(x);
-        let c_y = w.y + px(y);
-        ui.c.fill_circle(c_x, c_y, px(36.0), t.s(0x090c0e));
-        ui.c.stroke_circle(c_x, c_y, px(36.0), px(3.0), t.s(0x4a555b));
-        ui.c.stroke_circle(c_x, c_y, px(29.0), px(2.0), cyan_dim);
-        ui.c.fill_circle(c_x, c_y, px(25.0), t.s(0x252c31));
-        ui.c.fill_circle(c_x, c_y, px(19.0), t.s(0x1b2226));
-        ui.c.text_center(fs(11.0), rr(x - 39.0, y - 7.0, 78.0, 16.0), t.text, &value);
-        ui.c.text_center(fs(8.5), rr(x - 65.0, y + 40.0, 130.0, 15.0), muted, name);
-        ui.hit(rr(x - 39.0, y - 39.0, 78.0, 78.0), Action::AutoTune(idx), format!("{name}: tap to adjust"));
+        let (kx, ky) = (w.x + px(x), w.y + px(y));
+        ui.c.fill_circle(kx, ky, px(39.0), c(0x101316));
+        ui.c.stroke_circle(kx, ky, px(39.0), px(2.0), c(0x606a70));
+        ui.c.stroke_circle(kx, ky, px(34.0), px(2.0), c(0x303a40));
+        ui.c.arc(kx, ky, px(33.0), -2.35, 1.50, px(3.0), cyan);
+        ui.c.fill_circle(kx, ky, px(28.0), c(0x090b0d));
+        ui.c.stroke_circle(kx, ky, px(26.0), px(1.0), c(0x4b555b));
+        ui.c.fill_circle(kx, ky, px(22.0), c(0x242a2e));
+        ui.c.fill_circle(kx, ky, px(17.0), c(0x1a2024));
+        ui.c.polyline(&[(kx,ky-px(18.0)),(kx,ky-px(24.0))],px(2.0),cyan_hi);
+        ui.c.text_center(fs(10.0), rr(x - 36.0, y - 7.0, 72.0, 15.0), c(0xe0e4e5), &value);
+        ui.c.text_center(fs(8.0), rr(x - 61.0, y + 42.0, 122.0, 14.0), muted, name);
+        ui.hit(rr(x - 40.0, y - 40.0, 80.0, 80.0), Action::AutoTune(idx), format!("{name}: tap to adjust"));
     }
 
-    // Existing secondary parameters stay in the same order and remain editable.
+    // Existing secondary parameters remain in the same order and editable via their existing actions.
     for (i, (name, idx)) in [("THROAT",4usize),("TRANSPOSE",5),("VOICE",6),("AMOUNT",7)].iter().enumerate() {
-        let x = 14.0 + i as f32 * 164.0;
-        let r = rr(x, 294.0, 154.0, 34.0);
+        let x = 12.0 + i as f32 * 165.0;
+        let r = rr(x, 302.0, 158.0, 31.0);
         ui.c.fill_rect(r, inset);
         ui.c.stroke_rrect(r, 0.0, px(1.0), edge);
         let value = match idx {
@@ -111,13 +137,13 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
             5 => format!("{:+} st", p.values[*idx]),
             _ => ["SOPRANO","ALTO/TENOR","LOW MALE","INSTRUMENT"][p.values[6].clamp(0,3) as usize].to_string(),
         };
-        ui.c.text(fs(8.5), w.x + px(x + 7.0), w.y + px(298.0), muted, *name);
-        ui.c.text(fs(11.0), w.x + px(x + 7.0), w.y + px(312.0), cyan, &value);
+        ui.c.text(fs(7.5), w.x + px(x + 7.0), w.y + px(306.0), muted, *name);
+        ui.c.text(fs(10.0), w.x + px(x + 7.0), w.y + px(319.0), cyan_hi, &value);
         ui.hit(r, Action::AutoTune(*idx), "Tap to adjust");
     }
 
-    // Two-octave piano keyboard: white keys first, then raised black keys, preserving note toggles.
-    let key_y = 342.0;
+    // Two-octave piano: raised black keys over white keys, with active scale notes highlighted.
+    let key_y = 340.0;
     let white_w = 652.0 / 14.0;
     let semitones = [0usize,2,4,5,7,9,11];
     for n in 0..14 {
@@ -131,13 +157,12 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
             2 => [0,2,3,5,7,8,11].contains(&pc),
             _ => p.notes & (1 << pc) != 0,
         };
-        let r = rr(x, key_y, white_w - 1.0, 62.0);
-        ui.c.fill_rect(r, if enabled { t.s(0xdce3e5) } else { t.s(0x8c969b) });
-        ui.c.stroke_rrect(r, 0.0, px(1.0), t.s(0x50585d));
+        let r = rr(x, key_y, white_w - 1.0, 64.0);
+        ui.c.fill_rect(r, if enabled { c(0xe4e6e7) } else { c(0x9ba2a5) });
+        ui.c.stroke_rrect(r, 0.0, px(1.0), c(0x4b5155));
         if enabled { ui.c.fill_rect(Rect::new(r.x + px(1.0), r.bottom() - px(4.0), r.w - px(2.0), px(3.0)), cyan); }
         ui.hit(r, Action::AutoTune(11 + pc), "Toggle note in correction scale");
     }
-    // Black-key positions between the corresponding white keys.
     for octave in 0..2 {
         for (between, pc0) in [(0usize,1usize),(1,3),(3,6),(4,8),(5,10)] {
             let x = 14.0 + (octave * 7) as f32 * white_w + (between as f32 + 1.0) * white_w - 7.0;
@@ -148,15 +173,15 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
                 2 => [0,2,3,5,7,8,11].contains(&pc),
                 _ => p.notes & (1 << pc) != 0,
             };
-            let r = rr(x, key_y, 14.0, 38.0);
-            ui.c.fill_rect(r, if enabled { t.s(0x111518) } else { t.s(0x343b40) });
-            ui.c.stroke_rrect(r, 0.0, px(1.0), t.s(0x050607));
-            if enabled { ui.c.fill_rect(Rect::new(r.x + px(1.0), r.bottom() - px(3.0), r.w - px(2.0), px(2.0)), cyan_dim); }
+            let r = rr(x, key_y, 14.0, 39.0);
+            ui.c.fill_rect(r, if enabled { c(0x101316) } else { c(0x343b40) });
+            ui.c.stroke_rrect(r, 0.0, px(1.0), black);
+            if enabled { ui.c.fill_rect(Rect::new(r.x + px(1.0), r.bottom() - px(3.0), r.w - px(2.0), px(2.0)), cyan_low); }
             ui.hit(r, Action::AutoTune(11 + pc), "Toggle note in correction scale");
         }
     }
 
-    ui.c.text(fs(8.5), w.x + px(14.0), w.y + px(414.0), muted, "TRIA PITCH ENGINE  •  MONOPHONIC VOCAL CORRECTION");
+    ui.c.text(fs(7.5), w.x + px(13.0), w.y + px(418.0), muted, "TRIA PITCH ENGINE  •  MONOPHONIC VOCAL CORRECTION");
     let grip = rr(650.0, 400.0, 28.0, 28.0);
     ui.c.stroke_circle(grip.cx(), grip.cy(), px(7.0), px(2.0), cyan);
     ui.hit(grip, Action::WinResize(Win::AutoTune, crate::app::EDGE_R | crate::app::EDGE_B), "Drag to resize Auto-Tune");
