@@ -2660,21 +2660,21 @@ impl App {
 
     /// Plugin host work on the UI thread: create / open requested plugins, apply plugin-window edits to the channel.
     /// Pushes Auto-Tune panel edits into the selected persistent mixer slot and rebuilds playback safely.
-    fn sync_autotune(&mut self) {
-        let Some((track, slot)) = self.state.autotune.slot else { return };
-        let state = crate::autotune_ui::slot_state(&self.state.autotune);
+    fn sync_autotune(state: &mut State, transport: &crate::transport::Transport) {
+        let Some((track, slot)) = state.autotune.slot else { return };
+        let bytes = crate::autotune_ui::slot_state(&state.autotune);
         let mut changed = false;
-        if let Some(m) = self.state.project.mixer.iter_mut().find(|m| m.index == track) {
+        if let Some(m) = state.project.mixer.iter_mut().find(|m| m.index == track) {
             if let Some(Some(p)) = m.slots.get_mut(usize::from(slot)) {
                 if p.name == "TRIA Auto-Tune" {
-                    p.state = state;
+                    p.state = bytes;
                     changed = true;
                 }
             }
         }
         if changed {
-            self.transport.update(&self.state.project);
-            self.state.piano.dirty = true;
+            transport.update(&state.project);
+            state.piano.dirty = true;
         }
     }
 
@@ -8897,7 +8897,7 @@ impl App {
             }
             Action::Perf(p) => self.perf_act(p),
             Action::Tapper(a) => self.tapper_act(a),
-            Action::AutoTune(i) => { s.autotune.adjust(i); self.sync_autotune(); self.damage_win(Win::AutoTune); },
+            Action::AutoTune(i) => { s.autotune.adjust(i); Self::sync_autotune(s, &self.transport); self.damage_win(Win::AutoTune); },
             Action::Touch(a) => self.touch_act(a),
             Action::Strum(a) => self.strum_act(a),
             Action::Arp(a) => self.arp_act(a),
