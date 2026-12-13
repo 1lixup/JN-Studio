@@ -5898,7 +5898,7 @@ impl App {
                 Drag::WinResize { win, edges, m0, r0 } => {
                     let old = self.win_bounds(win);
                     let (dx, dy) = (x - m0.0, y - m0.1);
-                    let (mw, mh) = win.min_size();
+                    let (mw, mh) = if win == Win::AutoTune { views::autotune::MIN_SIZE } else { win.min_size() };
                     let mut r = r0;
                     if edges & EDGE_L != 0 {
                         r.w = (r0.w - dx).max(mw);
@@ -9099,8 +9099,8 @@ impl App {
                 if s.shown(Win::AutoTune) && s.in_front(Win::AutoTune) { s.hide(Win::AutoTune); }
                 else {
                     if !s.autotune.placed {
-                        let w=s.work_rect(); let (pw,ph)=views::autotune::SIZE;
-                        s.autotune.pos=((w.x+(w.w-pw)/2.0).max(4.0),(w.y+(w.h-ph)/2.0).max(views::work_y(s)));
+                        let w=s.work_rect(); let (pw,ph)=s.autotune.size;
+                        let fit_w=pw.min(w.w.max(views::autotune::MIN_SIZE.0)); let fit_h=ph.min(w.h.max(views::autotune::MIN_SIZE.1)); s.autotune.size=(fit_w,fit_h); s.autotune.pos=((w.x+(w.w-fit_w)/2.0).max(4.0),(w.y+(w.h-fit_h)/2.0).max(views::work_y(s)));
                         s.autotune.placed=true;
                     }
                     s.raise(Win::AutoTune);
@@ -9336,7 +9336,7 @@ impl App {
             }
             Action::WinResize(win, edges) => {
                 s.fl_layout = false;
-                let r0 = s.float_rect(win);
+                let r0 = if win == Win::AutoTune { views::autotune::rect(s) } else { s.float_rect(win) };
                 self.drag = Some(Drag::WinResize { win, edges, m0: self.mouse, r0 });
             }
             Action::MinWin(w) => {
