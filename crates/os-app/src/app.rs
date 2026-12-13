@@ -47,6 +47,8 @@ pub enum Win {
     /// The piano roll's Flam, Flip and Scale levels dialogs, one at a time (spec: ui/piano-flam.md, ui/piano-flip.md,
     /// ui/piano-level-scaling.md).
     PianoDlg,
+    /// TRIA's Auto-Tune vocal correction panel.
+    AutoTune,
     /// A docked hosted-plugin window (a native child window; rack row), stacked with the drawn windows.
     Hosted(usize),
 }
@@ -229,6 +231,8 @@ pub enum Action {
     Arp(crate::arpeggiate::Act),
     /// The Flam, Flip and Scale levels dialogs' switches and buttons (spec: as `Win::PianoDlg`).
     PianoDlg(crate::piano_dlg::Act),
+    /// TRIA Auto-Tune controls.
+    AutoTune(usize),
     /// Monitor debug panel: a slider (index into `monitor::PARAMS`), Reset, Save, Close.
     MonParam(usize),
     MonReset,
@@ -1045,6 +1049,8 @@ pub struct State {
     pub perf: crate::perf::Perf,
     /// The Tempo tapper: where it is, the count of taps, the pad's flash.
     pub tapper: crate::tapper::TapperUi,
+    /// TRIA Auto-Tune panel state and controls.
+    pub autotune: crate::autotune_ui::UiState,
     /// The hover tooltip's bubble while it is up (`crate::tooltip`): the hovered control's hint and where the
     /// cursor rested. Runtime state; never saved.
     pub tooltip: Option<crate::tooltip::Tip>,
@@ -1577,6 +1583,7 @@ impl App {
                 cpu: crate::cpu::Cpu::saved(),
                 perf: crate::perf::Perf::default(),
                 tapper: Default::default(),
+                autotune: Default::default(),
                 touch: Default::default(),
                 baby: Default::default(),
                 strum: Default::default(),
@@ -3225,6 +3232,7 @@ impl App {
             Win::Plugin => s.project.channels.get(s.plugin_channel).map(|_| views::channel_win::rect(s)),
             Win::Perf => Some(views::perf::rect(s)),
             Win::Tapper => Some(views::tapper::rect(s)),
+            Win::AutoTune => Some(views::autotune::rect(s)),
             Win::Touch => Some(views::touch::rect(s)),
             Win::Strum => Some(views::strum::rect(s)),
             Win::Arp => Some(views::arpeggiate::rect(s)),
@@ -4132,6 +4140,7 @@ impl App {
             Win::ChannelRack => self.damage_rect(views::rack::bounds(&self.state)),
             Win::Perf => self.damage_rect(views::perf::bounds(&self.state)),
             Win::Tapper => self.damage_rect(views::tapper::bounds(&self.state)),
+            Win::AutoTune => self.damage_rect(views::autotune::bounds(&self.state)),
             Win::Touch => self.damage_rect(views::touch::bounds(&self.state)),
             Win::Strum => self.damage_rect(views::strum::bounds(&self.state)),
             Win::Arp => self.damage_rect(views::arpeggiate::bounds(&self.state)),
@@ -6546,6 +6555,7 @@ impl App {
             Win::Plugin => views::channel_win::bounds(&self.state),
             Win::Perf => views::perf::bounds(&self.state),
             Win::Tapper => views::tapper::bounds(&self.state),
+            Win::AutoTune => views::autotune::bounds(&self.state),
             Win::Touch => views::touch::bounds(&self.state),
             Win::Strum => views::strum::bounds(&self.state),
             Win::Arp => views::arpeggiate::bounds(&self.state),
@@ -8864,6 +8874,7 @@ impl App {
             }
             Action::Perf(p) => self.perf_act(p),
             Action::Tapper(a) => self.tapper_act(a),
+            Action::AutoTune(i) => { s.autotune.adjust(i); self.damage_win(Win::AutoTune); },
             Action::Touch(a) => self.touch_act(a),
             Action::Strum(a) => self.strum_act(a),
             Action::Arp(a) => self.arp_act(a),
@@ -9293,6 +9304,7 @@ impl App {
                     }
                     Win::Perf => s.perf.pos,
                     Win::Tapper => s.tapper.pos,
+                    Win::AutoTune => s.autotune.pos,
                     Win::Touch => s.touch.pos,
                     Win::Strum => s.strum.pos,
                     Win::Arp => s.arp.pos,
@@ -9348,6 +9360,7 @@ impl App {
             Action::Util(Util::AudioEditor) => self.audio_editor(0, false),
             Action::Util(Util::NewAudioEditor) => self.audio_editor(0, true),
             Action::CloseWin(Win::Perf) => self.close_perf(),
+            Action::CloseWin(Win::AutoTune) => { s.hide(Win::AutoTune); self.invalidate(); },
             Action::CloseWin(Win::Strum) => {
                 crate::strum::cancel(s);
                 s.hide(Win::Strum);
