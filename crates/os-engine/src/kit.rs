@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // This file is part of Lemon Studio: https://github.com/ItsAlphaNeon/Lemon-Studio
 
-//! The TRIA Starter Kit: eighteen drum sounds made from nothing but maths (oscillators, noise and filters), so no sample of
+//! The TRIA Starter Kit: twenty-four drum and bass sounds made from nothing but maths (oscillators, noise and filters), so no sample of
 //! anyone else is in them and they can ship with the app under its own licence. Every sound is deterministic: the same
 //! rate gives the same samples, bit for bit. The 808-style sounds' recipes follow `drums` (battlemountain2); these are
 //! further voices in the same spirit: three kicks, three snares and rims, two claps, three hats, three toms, a cowbell,
@@ -14,7 +14,7 @@ use std::sync::Arc;
 use crate::Sample;
 
 /// Every sound of the kit: its file name (without `.wav`) and how it is made.
-pub const SOUNDS: [(&str, fn(u32) -> Arc<Sample>); 18] = [
+pub const SOUNDS: [(&str, fn(u32) -> Arc<Sample>); 24] = [
     ("Kick Deep", kick_deep),
     ("Kick Punch", kick_punch),
     ("Kick Boom", kick_boom),
@@ -33,6 +33,12 @@ pub const SOUNDS: [(&str, fn(u32) -> Arc<Sample>); 18] = [
     ("Shaker", shaker),
     ("Clave", clave),
     ("Crash", crash),
+    ("808 Sub", bass_808_sub),
+    ("808 Punch", bass_808_punch),
+    ("808 Glide", bass_808_glide),
+    ("Bass Sub", bass_sub),
+    ("Bass Pluck", bass_pluck),
+    ("Bass Growl", bass_growl),
 ];
 
 /// The loudest sample of every sound, a little under full scale.
@@ -294,6 +300,53 @@ pub fn crash(rate: u32) -> Arc<Sample> {
     Arc::new(Sample { rate, left: make(29), right: make(31) })
 }
 
+/// Sustained 808 sub with a low sine, gentle pitch drop and long decay.
+pub fn bass_808_sub(rate: u32) -> Arc<Sample> {
+    kick(rate, 1.8, (62.0, 42.0, 7.0), 1.15, 1.25, 0.0)
+}
+
+/// Punchier 808 with a stronger saturated attack.
+pub fn bass_808_punch(rate: u32) -> Arc<Sample> {
+    kick(rate, 1.25, (92.0, 42.0, 11.0), 1.7, 2.2, 0.16)
+}
+
+/// Sliding 808 with a longer glide into the sub note.
+pub fn bass_808_glide(rate: u32) -> Arc<Sample> {
+    kick(rate, 2.0, (118.0, 36.0, 3.8), 0.95, 1.65, 0.04)
+}
+
+/// Clean sustained bass note with a rounded low-pass tone.
+pub fn bass_sub(rate: u32) -> Arc<Sample> {
+    let mut lp = Biquad::new(Kind::Low, f64::from(rate), 180.0, 0.75);
+    let out = render(rate, 1.4, |t, _| {
+        let fundamental = (TAU * 55.0 * t).sin();
+        let harmonic = (TAU * 110.0 * t).sin() * 0.22;
+        lp.run(fundamental + harmonic) * (-t * 1.0).exp()
+    });
+    mono(rate, out)
+}
+
+/// Short plucked bass with a bright attack and warm body.
+pub fn bass_pluck(rate: u32) -> Arc<Sample> {
+    let mut lp = Biquad::new(Kind::Low, f64::from(rate), 900.0, 0.8);
+    let out = render(rate, 0.75, |t, _| {
+        let tone = (TAU * 82.41 * t).sin() + 0.28 * (TAU * 164.82 * t).sin();
+        lp.run(tone * (-t * 4.8).exp())
+    });
+    mono(rate, out)
+}
+
+/// Gritty, harmonically rich bass voice for distorted bass lines.
+pub fn bass_growl(rate: u32) -> Arc<Sample> {
+    let mut lp = Biquad::new(Kind::Low, f64::from(rate), 1200.0, 0.7);
+    let out = render(rate, 0.9, |t, _| {
+        let fundamental = (TAU * 73.42 * t).sin();
+        let edge = (TAU * 146.83 * t).sin() * 0.65 + (TAU * 220.25 * t).sin() * 0.28;
+        lp.run((fundamental + edge).tanh() * (-t * 2.8).exp())
+    });
+    mono(rate, out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -305,7 +358,7 @@ mod tests {
         let mut names: Vec<&str> = SOUNDS.iter().map(|s| s.0).collect();
         names.sort_unstable();
         names.dedup();
-        assert_eq!(names.len(), 18);
+        assert_eq!(names.len(), 24)
         for (name, make) in SOUNDS {
             let (a, b) = (make(44100), make(44100));
             assert_eq!((a.left.clone(), a.right.clone()), (b.left.clone(), b.right.clone()), "{name}: repeatable");
