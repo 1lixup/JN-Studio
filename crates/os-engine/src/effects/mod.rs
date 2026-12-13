@@ -5,6 +5,7 @@
 //! Mixer-slot effects: Lemon Studio's own recreations, configured from a project's saved
 //! plugin state.
 
+pub mod autotune;
 pub mod balance;
 pub mod chorus;
 pub mod delay;
@@ -71,6 +72,7 @@ pub trait Effect: Send {
 /// The FLP plugin name only identifies the saved-state format.
 pub fn from_slot(name: &str, state: &[u8], sample_rate: u32) -> Option<Box<dyn Effect>> {
     match name {
+        "TRIA Auto-Tune" => autotune::AutoTune::from_state(state, sample_rate).map(|e| Box::new(e) as Box<dyn Effect>),
         "Fruity Parametric EQ 2" => eq::ParametricEq::from_state(state, sample_rate).map(|e| Box::new(e) as Box<dyn Effect>),
         "Fruity Limiter" => limiter::Limiter::from_state(state, sample_rate).map(|e| Box::new(e) as Box<dyn Effect>),
         "Fruity Reeverb 2" => reverb::Reverb::from_state(state, sample_rate).map(|e| Box::new(e) as Box<dyn Effect>),
