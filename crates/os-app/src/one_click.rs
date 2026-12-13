@@ -309,7 +309,7 @@ impl App {
                 } else {
                     match crate::autotune_render::correct_recording_with(&path, {
                         let p = &self.state.autotune;
-                        let mask = match p.scale { 0 => os_dsp::autotune::Scale::MAJOR, 1 => os_dsp::autotune::Scale::MINOR, 2 => 0b1001_0101_0101, _ => 0x0fff };
+                        let mask = match p.scale { 0 => os_dsp::autotune::Scale::MAJOR, 1 => os_dsp::autotune::Scale::MINOR, 2 => 0b1001_0101_0101, _ => p.notes };
                         crate::autotune_render::Settings {
                             scale: os_dsp::autotune::Scale { root: p.key as u8, mask },
                             retune_ms: p.values[0] as f32,
