@@ -5914,7 +5914,10 @@ impl App {
                     if edges & EDGE_B != 0 {
                         r.h = (r0.h + dy).max(mh);
                     }
-                    if let Some(i) = win.slot() {
+                    if win == Win::AutoTune {
+                        self.state.autotune.size = (r.w, r.h);
+                        self.state.autotune.pos = (r.x, r.y);
+                    } else if let Some(i) = win.slot() {
                         self.state.wins[i].rect = r;
                     }
                     let new = self.win_bounds(win);
