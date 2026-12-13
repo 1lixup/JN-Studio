@@ -11,11 +11,12 @@ pub struct UiState {
     /// Root note (C=0 ... B=11); scale choice (0 major, 1 minor, 2 harmonic minor, 3 chromatic).
     pub key: usize,
     pub scale: usize,
+    pub notes: u16,
     pub classic: bool,
 }
 impl Default for UiState {
     fn default() -> Self {
-        Self { pos: (0.0, 0.0), placed: false, values: [20, 0, 0, 100, 100, 0, 1, 100], key: 0, scale: 0, classic: false }
+        Self { pos: (0.0, 0.0), placed: false, values: [20, 0, 0, 100, 100, 0, 1, 100], key: 0, scale: 0, notes: 0b1010_1011_0101, classic: false }
     }
 }
 impl UiState {
@@ -29,6 +30,7 @@ impl UiState {
             8 => self.key = (self.key + 1) % 12,
             9 => self.scale = (self.scale + 1) % 4,
             10 => self.classic = !self.classic,
+            11..=22 => { self.notes ^= 1 << ((index - 11) % 12); self.scale = 3; }
             _ => {}
         }
     }
