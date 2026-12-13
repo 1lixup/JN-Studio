@@ -1,0 +1,35 @@
+// Copyright (C) 2026 JN Studio
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Persistent-in-session controls for TRIA's Auto-Tune panel.
+#[derive(Clone)]
+pub struct UiState {
+    pub pos: (f32, f32),
+    pub placed: bool,
+    /// Retune ms, Flex cents, Humanize %, Vibrato %, Throat %, Transpose semitones, Voice, Amount %.
+    pub values: [i32; 8],
+    /// Root note (C=0 ... B=11); scale choice (0 major, 1 minor, 2 harmonic minor, 3 chromatic).
+    pub key: usize,
+    pub scale: usize,
+    pub classic: bool,
+}
+impl Default for UiState {
+    fn default() -> Self {
+        Self { pos: (0.0, 0.0), placed: false, values: [20, 0, 0, 100, 100, 0, 1, 100], key: 0, scale: 0, classic: false }
+    }
+}
+impl UiState {
+    pub fn adjust(&mut self, index: usize) {
+        match index {
+            0 => self.values[0] = (self.values[0] + 10).rem_euclid(410),
+            1 => self.values[1] = (self.values[1] + 10).rem_euclid(210),
+            2..=4 | 7 => self.values[index] = (self.values[index] + 10).rem_euclid(110),
+            5 => self.values[5] = if self.values[5] >= 12 { -24 } else { self.values[5] + 1 },
+            6 => self.values[6] = (self.values[6] + 1) % 4,
+            8 => self.key = (self.key + 1) % 12,
+            9 => self.scale = (self.scale + 1) % 4,
+            10 => self.classic = !self.classic,
+            _ => {}
+        }
+    }
+}
