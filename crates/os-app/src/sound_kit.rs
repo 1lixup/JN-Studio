@@ -52,7 +52,14 @@ pub fn ensure(root: &Path) -> Result<Option<PathBuf>, String> {
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let mut created = false;
     for (name, make) in os_engine::kit::SOUNDS {
-        let target = dir.join(format!("{name}.wav"));
+        // Keep bass instruments in their own Browser category instead of mixing them with drum one-shots.
+        let category = if name.starts_with("808 ") || name.starts_with("Bass ") {
+            dir.join("808 & Bass")
+        } else {
+            dir.clone()
+        };
+        std::fs::create_dir_all(&category).map_err(|e| e.to_string())?;
+        let target = category.join(format!("{name}.wav"));
         if target.is_file() {
             continue;
         }
@@ -116,12 +123,22 @@ mod tests {
         let mut app = crate::app::App::new(None);
         offer(&mut app.state, &root).unwrap();
         let dir = root.join("Sounds").join("TRIA Starter Kit");
-        let mut names: Vec<String> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
-        names.sort();
-        assert_eq!(names.len(), 24)
+        let names: Vec<String> = std::fs::read_dir(&dir).unwrap()
+            .filter_map(|e| e.ok()).filter(|e| e.file_type().unwrap().is_file())
+            .map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        assert_eq!(names.len(), 18, "drum one-shots stay in the kit root");
         assert!(names.contains(&"Kick Deep.wav".to_string()) && names.contains(&"Crash.wav".to_string()));
-        for n in &names {
-            let s = os_engine::sample::load(&dir.join(n)).unwrap_or_else(|e| panic!("{n}: {e}"));
+        let bass_dir = dir.join("808 & Bass");
+        let mut bass: Vec<String> = std::fs::read_dir(&bass_dir).unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+        bass.sort();
+        assert_eq!(bass.len(), 6, "three 808s and three bass sounds");
+        assert!(bass.contains(&"808 Sub.wav".to_string()) && bass.contains(&"808 Punch.wav".to_string())
+            && bass.contains(&"808 Glide.wav".to_string()) && bass.contains(&"Bass Sub.wav".to_string())
+            && bass.contains(&"Bass Pluck.wav".to_string()) && bass.contains(&"Bass Growl.wav".to_string()));
+        for n in names.iter().chain(bass.iter()) {
+            let sample_path = if bass.contains(n) { bass_dir.join(n) } else { dir.join(n) };
+            let s = os_engine::sample::load(&sample_path).unwrap_or_else(|e| panic!("{n}: {e}"));
             assert!(s.left.len() > 4000 && s.left.iter().any(|v| v.abs() > 0.5), "{n} holds audio");
         }
         assert!(app.state.browser_folders.contains(&dir));
