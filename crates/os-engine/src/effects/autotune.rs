@@ -28,7 +28,14 @@ impl AutoTune {
     }
 
     pub fn with_values(sample_rate: u32, values: &[f32]) -> Self {
-        Self { engine: Plumbline::new(sample_rate, values) }
+        let engine = Plumbline::new(sample_rate, values);
+        // Publish this insert's meter for the UI. The audio callback only writes atomics;
+        // the registry is touched here during construction and by the UI reader only.
+        let registry = ACTIVE_METER.get_or_init(|| Mutex::new(Weak::new()));
+        if let Ok(mut active) = registry.lock() {
+            *active = Arc::downgrade(engine.meter());
+        }
+        Self { engine }
     }
 
     pub fn from_state(state: &[u8], sample_rate: u32) -> Option<Self> {
