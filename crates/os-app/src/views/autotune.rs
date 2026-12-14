@@ -94,8 +94,25 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
         ui.hit(rr(x-radius-2.0,y-radius-2.0,(radius+2.0)*2.0,(radius+2.0)*2.0), Action::AutoTune(idx), format!("{name}: adjust"));
     }
 
-    // Circular pitch-monitor surface. Until the active effect exposes its live Plumbline meter
-    // to this view, show an honest neutral state rather than a fabricated note or animation.
+    // The display reads the meter written by the actual active TRIA Tune DSP instance.
+    // Meter reads are atomic; the audio callback never waits for the UI.
+    let (pitch_label, cents_label, pitch_status) =
+        if let Some(meter) = os_engine::effects::autotune::active_meter() {
+            let pitch = meter.read().0;
+            if pitch.is_finite() {
+                let nearest = pitch.round() as i32;
+                let cents = ((pitch - nearest as f32) * 100.0).round() as i32;
+                (
+                    os_dsp::plumbline::key_scale::note_name(nearest),
+                    format!("{cents:+} cents"),
+                    "TRACKING INPUT",
+                )
+            } else {
+                ("—".to_string(), "— cents".to_string(), "NO PITCH")
+            }
+        } else {
+            ("—".to_string(), "— cents".to_string(), "WAITING FOR DSP")
+        };
     let (cx, cy) = (w.x + px(340.0), w.y + px(184.0));
     ui.c.fill_circle(cx, cy, px(76.0), c(0x090c0e));
     ui.c.stroke_circle(cx, cy, px(76.0), px(2.0), c(0x626d73));
@@ -103,9 +120,9 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
     ui.c.arc(cx, cy, px(57.0), -2.35, 2.35, px(2.0), c(0x303b41));
     ui.c.fill_circle(cx, cy, px(48.0), c(0x12181b));
     ui.c.text_center(fs(8.0), rr(288.0, 143.0, 104.0, 14.0), muted, "LIVE PITCH");
-    ui.c.text_center(fs(27.0), rr(286.0, 158.0, 108.0, 36.0), cyan_hi, "—");
-    ui.c.text_center(fs(9.0), rr(300.0, 197.0, 80.0, 14.0), silver, "— cents");
-    ui.c.text_center(fs(7.0), rr(292.0, 218.0, 96.0, 12.0), muted, "NO PITCH DATA");
+    ui.c.text_center(fs(27.0), rr(286.0, 158.0, 108.0, 36.0), cyan_hi, &pitch_label);
+    ui.c.text_center(fs(9.0), rr(300.0, 197.0, 80.0, 14.0), silver, &cents_label);
+    ui.c.text_center(fs(7.0), rr(292.0, 218.0, 96.0, 12.0), muted, pitch_status);
     // Classic mode is a distinct character switch, as in the supplied interface.
     let classic = rr(482.0, 238.0, 128.0, 23.0);
     ui.c.fill_rrect(classic, 4.0, if p.classic { c(0x164b5b) } else { c(0x0b0f11) });
