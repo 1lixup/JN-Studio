@@ -97,7 +97,7 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
     // The display reads the meter written by the actual active TRIA Tune DSP instance.
     // Meter reads are atomic; the audio callback never waits for the UI.
     let (pitch_label, cents_label, pitch_status) =
-        if let Some(meter) = os_engine::effects::autotune::active_meter() {
+        if let Some(meter) = p.slot.and_then(|(track, slot)| os_engine::effects::autotune::meter_for(track, slot)) {
             let pitch = meter.read().0;
             if pitch.is_finite() {
                 let nearest = pitch.round() as i32;
