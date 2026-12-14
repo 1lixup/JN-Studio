@@ -67,7 +67,7 @@ mod tests {
         ui.set_rotary(1, 83);
         ui.set_rotary(2, 47);
         ui.set_rotary(3, 100);
-        assert_eq!(&ui.values[..4], &[137, 83, 47, 161]);
+        assert_eq!(&ui.values[..4], &[137, 83, 47, 100]);
         ui.set_rotary(0, 900);
         ui.set_rotary(1, -20);
         ui.set_rotary(2, 500);
@@ -82,7 +82,7 @@ mod tests {
         ui.set_rotary(0, 137);
         ui.set_rotary(1, 83);
         ui.set_rotary(2, 47);
-        ui.set_rotary(3, 161);
+        ui.set_rotary(3, 100);
         let bytes = slot_state(&ui);
         let value = |index: usize| {
             let at = index * 4;
