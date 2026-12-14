@@ -5,14 +5,15 @@
 
 use super::Effect;
 use os_dsp::plumbline::{self, Plumbline, PlumblineMeter};
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
-// UI-side handle to the meter of the most recently constructed active TRIA Tune insert.
-// The audio callback only writes the meter atomics; it never takes this registry lock.
-static ACTIVE_METER: OnceLock<Mutex<Weak<PlumblineMeter>>> = OnceLock::new();
+// UI-side meter registry keyed by the persistent mixer track and slot. Audio processing
+// never touches this map; it only writes its own meter atomics.
+static METERS: OnceLock<Mutex<HashMap<(u16, u8), Weak<PlumblineMeter>>>> = OnceLock::new();
 
-pub fn active_meter() -> Option<Arc<PlumblineMeter>> {
-    ACTIVE_METER.get()?.lock().ok()?.upgrade()
+pub fn meter_for(track: u16, slot: u8) -> Option<Arc<PlumblineMeter>> {
+    METERS.get()?.lock().ok()?.get(&(track, slot))?.upgrade()
 }
 
 /// The saved state is one little-endian i32 per Plumbline parameter.
@@ -28,29 +29,41 @@ impl AutoTune {
     }
 
     pub fn with_values(sample_rate: u32, values: &[f32]) -> Self {
+        Self { engine: Plumbline::new(sample_rate, values) }
+    }
+
+    pub fn with_values_for_slot(sample_rate: u32, values: &[f32], track: u16, slot: u8) -> Self {
         let engine = Plumbline::new(sample_rate, values);
-        // Publish this insert's meter for the UI. The audio callback only writes atomics;
-        // the registry is touched here during construction and by the UI reader only.
-        let registry = ACTIVE_METER.get_or_init(|| Mutex::new(Weak::new()));
-        if let Ok(mut active) = registry.lock() {
-            *active = Arc::downgrade(engine.meter());
+        let registry = METERS.get_or_init(|| Mutex::new(HashMap::new()));
+        if let Ok(mut meters) = registry.lock() {
+            meters.retain(|_, meter| meter.strong_count() > 0);
+            meters.insert((track, slot), Arc::downgrade(engine.meter()));
         }
         Self { engine }
     }
 
     pub fn from_state(state: &[u8], sample_rate: u32) -> Option<Self> {
+        let values = Self::values_from_state(state)?;
+        Some(Self::with_values(sample_rate, &values))
+    }
+
+    pub fn from_state_for_slot(state: &[u8], sample_rate: u32, track: u16, slot: u8) -> Option<Self> {
+        let values = Self::values_from_state(state)?;
+        Some(Self::with_values_for_slot(sample_rate, &values, track, slot))
+    }
+
+    fn values_from_state(state: &[u8]) -> Option<Vec<f32>> {
         if !state.is_empty() && state.len() < STATE_LEN {
             return None;
         }
         let defaults = plumbline::defaults();
-        let values: Vec<f32> = if state.is_empty() {
+        Some(if state.is_empty() {
             defaults.to_vec()
         } else {
             (0..plumbline::COUNT)
                 .map(|k| i32::from_le_bytes(state[k * 4..k * 4 + 4].try_into().unwrap()) as f32)
                 .collect()
-        };
-        Some(Self::with_values(sample_rate, &values))
+        })
     }
 
     pub fn to_state(&self) -> Vec<u8> {
