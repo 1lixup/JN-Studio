@@ -7,8 +7,8 @@ use super::FrameInfo;
 use crate::app::{Action, State, Ui, Win};
 use crate::icons::{self, Icon};
 
-pub const SIZE: (f32, f32) = (860.0, 520.0);
-pub const MIN_SIZE: (f32, f32) = (680.0, 440.0);
+pub const SIZE: (f32, f32) = (350.0, 270.0);
+pub const MIN_SIZE: (f32, f32) = (320.0, 240.0);
 pub fn rect(s: &State) -> Rect { Rect::new(s.autotune.pos.0, s.autotune.pos.1, s.autotune.size.0, s.autotune.size.1) }
 pub fn bounds(s: &State) -> Rect { rect(s).outset(2.0) }
 
@@ -69,55 +69,60 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
     ui.c.text(fs(8.0), w.x + px(31.0), w.y + px(108.0), muted, "EXPRESSION");
     ui.c.text(fs(8.0), w.x + px(507.0), w.y + px(108.0), muted, "CHARACTER");
 
-    // Left-side expression knobs.
+    // Expression controls stay on the left; Character controls (including Retune Speed) sit on the right.
     let side_knobs = [
         (82.0, 177.0, "FLEX-TUNE", format!("{}%", p.values[1]), 1usize, 200.0f32),
         (164.0, 177.0, "HUMANIZE", format!("{}%", p.values[2]), 2usize, 100.0),
-        (516.0, 177.0, "NATURAL VIBRATO", format!("{:+}%", p.values[3]), 3usize, 200.0),
+        (500.0, 177.0, "NATURAL VIBRATO", format!("{:+}%", p.values[3]), 3usize, 200.0),
+        (600.0, 177.0, "RETUNE SPEED", format!("{} ms", p.values[0]), 0usize, 400.0),
     ];
     for (x, y, name, value, idx, max) in side_knobs {
         let (kx, ky) = (w.x + px(x), w.y + px(y));
         let raw = if idx == 3 { (p.values[idx] + 100) as f32 } else { p.values[idx] as f32 };
         let amount = (raw / max).clamp(0.0, 1.0);
-        ui.c.fill_circle(kx, ky, px(37.0), c(0x0a0d0f));
-        ui.c.stroke_circle(kx, ky, px(37.0), px(1.5), c(0x59646a));
-        ui.c.stroke_circle(kx, ky, px(32.0), px(2.0), c(0x303a40));
-        ui.c.arc(kx, ky, px(32.0), -2.35, -2.35 + 4.70 * amount, px(2.8), cyan);
-        ui.c.fill_circle(kx, ky, px(25.0), c(0x20272b));
-        ui.c.fill_circle(kx, ky, px(20.0), c(0x151a1d));
-        let a = -2.35 + 4.70 * amount;
-        ui.c.polyline(&[(kx+a.cos()*px(15.0),ky+a.sin()*px(15.0)),(kx+a.cos()*px(21.0),ky+a.sin()*px(21.0))],px(2.0),cyan_hi);
-        ui.c.text_center(fs(9.0), rr(x-35.0,y-7.0,70.0,14.0), c(0xe5e9ea), &value);
-        ui.c.text_center(fs(7.0), rr(x-55.0,y+40.0,110.0,13.0), muted, name);
-        ui.hit(rr(x-39.0,y-39.0,78.0,78.0), Action::AutoTune(idx), format!("{name}: adjust"));
+        let radius = if idx == 0 { 30.0 } else { 34.0 };
+        ui.c.fill_circle(kx, ky, px(radius), c(0x0a0d0f));
+        ui.c.stroke_circle(kx, ky, px(radius), px(1.5), c(0x59646a));
+        ui.c.stroke_circle(kx, ky, px(radius - 5.0), px(2.0), c(0x303a40));
+        ui.c.arc(kx, ky, px(radius - 5.0), -2.35, -2.35 + 4.70 * amount, px(2.8), cyan);
+        ui.c.fill_circle(kx, ky, px(radius - 12.0), c(0x20272b));
+        ui.c.fill_circle(kx, ky, px(radius - 17.0), c(0x151a1d));
+        let a: f32 = -2.35_f32 + 4.70_f32 * amount;
+        ui.c.polyline(&[(kx+a.cos()*px(radius-22.0),ky+a.sin()*px(radius-22.0)),(kx+a.cos()*px(radius-16.0),ky+a.sin()*px(radius-16.0))],px(2.0),cyan_hi);
+        ui.c.text_center(fs(8.0), rr(x-42.0,y-6.0,84.0,13.0), c(0xe5e9ea), &value);
+        ui.c.text_center(fs(6.5), rr(x-48.0,y+35.0,96.0,15.0), muted, name);
+        ui.hit(rr(x-radius-2.0,y-radius-2.0,(radius+2.0)*2.0,(radius+2.0)*2.0), Action::AutoTune(idx), format!("{name}: adjust"));
     }
 
-    // Main Retune Speed dial: the central visual anchor of the supplied design.
+    // The display reads the meter written by the actual active TRIA Tune DSP instance.
+    // Meter reads are atomic; the audio callback never waits for the UI.
+    let (pitch_label, cents_label, pitch_status) =
+        if let Some(meter) = p.slot.and_then(|(track, slot)| os_engine::effects::autotune::meter_for(track, slot)) {
+            let pitch = meter.read().0;
+            if pitch.is_finite() {
+                let nearest = pitch.round() as i32;
+                let cents = ((pitch - nearest as f32) * 100.0).round() as i32;
+                (
+                    os_dsp::plumbline::key_scale::note_name(nearest),
+                    format!("{cents:+} cents"),
+                    "TRACKING INPUT",
+                )
+            } else {
+                ("—".to_string(), "— cents".to_string(), "NO PITCH")
+            }
+        } else {
+            ("—".to_string(), "— cents".to_string(), "WAITING FOR DSP")
+        };
     let (cx, cy) = (w.x + px(340.0), w.y + px(184.0));
-    let retune = (p.values[0] as f32 / 400.0).clamp(0.0,1.0);
-    ui.c.fill_circle(cx,cy,px(84.0),c(0x090c0e));
-    ui.c.stroke_circle(cx,cy,px(84.0),px(2.0),c(0x626d73));
-    ui.c.stroke_circle(cx,cy,px(76.0),px(5.0),c(0x293238));
-    ui.c.arc(cx,cy,px(76.0),-2.35,2.35,px(3.0),c(0x303b41));
-    ui.c.arc(cx,cy,px(76.0),-2.35,-2.35+4.70*retune,px(3.5),cyan);
-    for i in 0..33 {
-        let a=-2.35+i as f32*(4.70/32.0);
-        let major=i%4==0;
-        let r0=if major { 86.0 } else { 88.0 };
-        let r1=if major { 94.0 } else { 91.0 };
-        ui.c.polyline(&[
-            (cx+a.cos()*px(r0),cy+a.sin()*px(r0)),
-            (cx+a.cos()*px(r1),cy+a.sin()*px(r1))
-        ],px(if major {1.4}else{0.8}),if major {cyan_hi}else{silver});
-    }
-    ui.c.fill_circle(cx,cy,px(64.0),c(0x12181b));
-    ui.c.stroke_circle(cx,cy,px(63.0),px(1.0),c(0x39464c));
-    ui.c.text_center(fs(8.0),rr(288.0,143.0,104.0,14.0),muted,"RETUNE SPEED");
-    ui.c.text_center(fs(25.0),rr(286.0,161.0,108.0,34.0),cyan_hi,&format!("{}",p.values[0]));
-    ui.c.text_center(fs(8.0),rr(300.0,197.0,80.0,13.0),silver,"MILLISECONDS");
-    ui.c.text_center(fs(7.0),rr(300.0,218.0,80.0,12.0),muted,"PITCH RESPONSE");
-    ui.hit(rr(255.0,99.0,170.0,174.0),Action::AutoTune(0),"Retune Speed: adjust");
-
+    ui.c.fill_circle(cx, cy, px(76.0), c(0x090c0e));
+    ui.c.stroke_circle(cx, cy, px(76.0), px(2.0), c(0x626d73));
+    ui.c.stroke_circle(cx, cy, px(66.0), px(1.5), c(0x29343a));
+    ui.c.arc(cx, cy, px(57.0), -2.35, 2.35, px(2.0), c(0x303b41));
+    ui.c.fill_circle(cx, cy, px(48.0), c(0x12181b));
+    ui.c.text_center(fs(8.0), rr(288.0, 143.0, 104.0, 14.0), muted, "LIVE PITCH");
+    ui.c.text_center(fs(27.0), rr(286.0, 158.0, 108.0, 36.0), cyan_hi, &pitch_label);
+    ui.c.text_center(fs(9.0), rr(300.0, 197.0, 80.0, 14.0), silver, &cents_label);
+    ui.c.text_center(fs(7.0), rr(292.0, 218.0, 96.0, 12.0), muted, pitch_status);
     // Classic mode is a distinct character switch, as in the supplied interface.
     let classic = rr(482.0, 238.0, 128.0, 23.0);
     ui.c.fill_rrect(classic, 4.0, if p.classic { c(0x164b5b) } else { c(0x0b0f11) });

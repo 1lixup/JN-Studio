@@ -11,6 +11,7 @@
 #![cfg_attr(not(plugin_windows), allow(dead_code))]
 
 mod app;
+mod autotune_ui;
 mod audio_cfg;
 mod audio_file;
 mod audiolog;

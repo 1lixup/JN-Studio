@@ -1359,7 +1359,7 @@ impl Engine {
                     let mut effects = Vec::new();
                     for (k, slot) in m.slots.iter().enumerate() {
                         let Some(slot) = slot else { continue };
-                        match crate::effects::from_slot(&slot.name, &slot.state, rate) {
+                        match crate::effects::from_slot_for_track(&slot.name, &slot.state, rate, m.index, k as u8) {
                             Some(mut fx) => {
                                 fx.set_tempo(tempo);
                                 effects.push(FxSlot::new(k, m.slot_on[k], mix_level(m.slot_mix[k]), Fx::Own(fx)));
