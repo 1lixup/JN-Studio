@@ -46,7 +46,7 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
 
     // Compact selector strip, like a studio plugin's top control rail.
     let top = [
-        ("INPUT TYPE", "ALTO / TENOR"),
+        ("INPUT TYPE", ["SOPRANO", "ALTO / TENOR", "LOW MALE", "INSTRUMENT"][p.values[6].clamp(0, 3) as usize]),
         ("KEY", ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"][p.key]),
         ("SCALE", ["MAJOR","MINOR","HARM. MINOR","CHROMATIC"][p.scale]),
         ("MODE", if p.classic { "CLASSIC" } else { "STANDARD" }),
@@ -58,9 +58,8 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
         ui.c.stroke_rrect(r, 0.0, px(1.0), edge);
         ui.c.text(fs(8.0), w.x + px(x + 7.0), w.y + px(53.0), muted, *name);
         ui.c.text(fs(12.0), w.x + px(x + 7.0), w.y + px(68.0), cyan_hi, *value);
-        if i > 0 {
-            ui.hit(r, Action::AutoTune(if i == 1 { 8 } else if i == 2 { 9 } else { 10 }), "Tap to change setting");
-        }
+        let action_index = match i { 0 => 6, 1 => 8, 2 => 9, _ => 10 };
+        ui.hit(r, Action::AutoTune(action_index), "Tap to change setting");
     }
 
     // Sculpted central control bed with angled side cheeks.
