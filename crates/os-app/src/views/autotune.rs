@@ -60,98 +60,91 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
         ui.hit(r, Action::AutoTune(action_index), "Tap to change setting");
     }
 
-    // Sculpted central control bed with angled side cheeks.
-    ui.c.fill_rect(rr(10.0, 91.0, 660.0, 205.0), c(0x111416));
-    ui.c.fill_polygon(&[
-        (w.x + px(12.0),w.y + px(101.0)),(w.x + px(150.0),w.y + px(101.0)),
-        (w.x + px(215.0),w.y + px(288.0)),(w.x + px(12.0),w.y + px(288.0))
-    ], c(0x252a2e));
-    ui.c.fill_polygon(&[
-        (w.x + px(668.0),w.y + px(101.0)),(w.x + px(530.0),w.y + px(101.0)),
-        (w.x + px(465.0),w.y + px(288.0)),(w.x + px(668.0),w.y + px(288.0))
-    ], c(0x252a2e));
-    ui.c.fill_rect(rr(212.0, 100.0, 256.0, 188.0), c(0x171b1e));
-    ui.c.polyline(&[(w.x+px(150.0),w.y+px(101.0)),(w.x+px(215.0),w.y+px(288.0))],px(1.0),c(0x41484d));
-    ui.c.polyline(&[(w.x+px(530.0),w.y+px(101.0)),(w.x+px(465.0),w.y+px(288.0))],px(1.0),c(0x41484d));
-    ui.c.stroke_rrect(rr(10.0, 91.0, 660.0, 205.0), 1.0, px(1.0), c(0x30383d));
+    // New TRIA Tune interface: flat graphite plugin surface, three balanced zones.
+    // No legacy angled cheeks, old pitch-meter treatment, or previous panel decoration.
+    ui.c.fill_rect(rr(10.0, 91.0, 660.0, 190.0), c(0x15191c));
+    ui.c.stroke_rrect(rr(10.0, 91.0, 660.0, 190.0), 4.0, px(1.0), c(0x343d42));
+    ui.c.fill_rect(rr(220.0, 99.0, 240.0, 174.0), c(0x101417));
+    ui.c.stroke_rrect(rr(220.0, 99.0, 240.0, 174.0), 4.0, px(1.0), c(0x29343a));
+    ui.c.text(fs(8.0), w.x + px(31.0), w.y + px(108.0), muted, "EXPRESSION");
+    ui.c.text(fs(8.0), w.x + px(507.0), w.y + px(108.0), muted, "CHARACTER");
 
-    // Large central tuning dial with engraved ticks and a restrained cyan scale.
-    let (cx, cy) = (w.x + px(340.0), w.y + px(190.0));
-    ui.c.fill_circle(cx, cy, px(91.0), c(0x090b0d));
-    ui.c.stroke_circle(cx, cy, px(91.0), px(2.0), c(0x555d62));
-    ui.c.fill_circle(cx, cy, px(82.0), c(0x161b1e));
-    ui.c.stroke_circle(cx, cy, px(77.0), px(5.0), c(0x30383d));
-    ui.c.arc(cx, cy, px(77.0), -2.42, 1.50, px(3.0), cyan_low);
-    ui.c.arc(cx, cy, px(77.0), -0.92, 1.28, px(3.0), cyan);
-    ui.c.fill_circle(cx, cy, px(65.0), c(0x0d1114));
-    ui.c.stroke_circle(cx, cy, px(64.0), px(1.0), c(0x46545b));
-    for i in 0..25 {
-        let a = -2.45 + i as f32 * (4.90 / 24.0);
-        let r0 = if i % 2 == 0 { 83.0 } else { 85.0 };
-        let r1 = 89.0;
-        let x0 = cx + a.cos() * px(r0);
-        let y0 = cy + a.sin() * px(r0);
-        let x1 = cx + a.cos() * px(r1);
-        let y1 = cy + a.sin() * px(r1);
-        ui.c.polyline(&[(x0,y0),(x1,y1)],px(if i % 2 == 0 {1.4} else {0.8}), if i % 4 == 0 { cyan } else { silver });
-    }
-    ui.c.text_center(fs(21.0), rr(292.0, 174.0, 96.0, 28.0), cyan_hi, "TRIA");
-    ui.c.text_center(fs(8.0), rr(294.0, 202.0, 92.0, 16.0), muted, "PITCH METER");
-    ui.c.fill_rrect(rr(312.0, 265.0, 56.0, 15.0), 3.0, c(0x090b0d));
-    ui.c.text_center(fs(8.0), rr(312.0, 265.0, 56.0, 15.0), silver, "HOLD");
-
-    // Expression controls at left and Character at right; Retune Speed remains the hero dial.
-    ui.c.text(fs(8.0), w.x + px(34.0), w.y + px(105.0), muted, "EXPRESSION");
-    ui.c.text(fs(8.0), w.x + px(518.0), w.y + px(105.0), muted, "CHARACTER");
-    let knobs = [
-        (82.0, 174.0, "FLEX-TUNE", format!("{} ct", p.values[1]), 1usize, 200.0f32),
-        (165.0, 174.0, "HUMANIZE", format!("{}%", p.values[2]), 2usize, 100.0),
-        (515.0, 174.0, "NATURAL VIBRATO", format!("{:+}%", p.values[3]), 3usize, 200.0),
+    // Left-side expression knobs.
+    let side_knobs = [
+        (82.0, 177.0, "FLEX-TUNE", format!("{}%", p.values[1]), 1usize, 200.0f32),
+        (164.0, 177.0, "HUMANIZE", format!("{}%", p.values[2]), 2usize, 100.0),
+        (516.0, 177.0, "NATURAL VIBRATO", format!("{:+}%", p.values[3]), 3usize, 200.0),
     ];
-    for (x, y, name, value, idx, max) in knobs {
+    for (x, y, name, value, idx, max) in side_knobs {
         let (kx, ky) = (w.x + px(x), w.y + px(y));
-        ui.c.fill_circle(kx, ky, px(39.0), c(0x101316));
-        ui.c.stroke_circle(kx, ky, px(39.0), px(2.0), c(0x606a70));
-        ui.c.stroke_circle(kx, ky, px(34.0), px(2.0), c(0x303a40));
-        let rotary_value = if idx == 3 { (p.values[idx] + 100) as f32 } else { p.values[idx] as f32 };
-        let rotary = (rotary_value / max).clamp(0.0, 1.0);
-        ui.c.arc(kx, ky, px(33.0), -2.35, 3.85 * rotary, px(3.0), cyan);
-        ui.c.fill_circle(kx, ky, px(28.0), c(0x090b0d));
-        ui.c.stroke_circle(kx, ky, px(26.0), px(1.0), c(0x4b555b));
-        ui.c.fill_circle(kx, ky, px(22.0), c(0x242a2e));
-        ui.c.fill_circle(kx, ky, px(17.0), c(0x1a2024));
-        let angle = -2.35 + 3.85 * rotary;
-        ui.c.polyline(&[(kx + angle.cos()*px(18.0),ky + angle.sin()*px(18.0)),(kx + angle.cos()*px(24.0),ky + angle.sin()*px(24.0))],px(2.0),cyan_hi);
-        ui.c.text_center(fs(10.0), rr(x - 36.0, y - 7.0, 72.0, 15.0), c(0xe0e4e5), &value);
-        ui.c.text_center(fs(8.0), rr(x - 61.0, y + 42.0, 122.0, 14.0), muted, name);
-        ui.hit(rr(x - 40.0, y - 40.0, 80.0, 80.0), Action::AutoTune(idx), format!("{name}: drag vertically to adjust"));
+        let raw = if idx == 3 { (p.values[idx] + 100) as f32 } else { p.values[idx] as f32 };
+        let amount = (raw / max).clamp(0.0, 1.0);
+        ui.c.fill_circle(kx, ky, px(37.0), c(0x0a0d0f));
+        ui.c.stroke_circle(kx, ky, px(37.0), px(1.5), c(0x59646a));
+        ui.c.stroke_circle(kx, ky, px(32.0), px(2.0), c(0x303a40));
+        ui.c.arc(kx, ky, px(32.0), -2.35, -2.35 + 4.70 * amount, px(2.8), cyan);
+        ui.c.fill_circle(kx, ky, px(25.0), c(0x20272b));
+        ui.c.fill_circle(kx, ky, px(20.0), c(0x151a1d));
+        let a = -2.35 + 4.70 * amount;
+        ui.c.polyline(&[(kx+a.cos()*px(15.0),ky+a.sin()*px(15.0)),(kx+a.cos()*px(21.0),ky+a.sin()*px(21.0))],px(2.0),cyan_hi);
+        ui.c.text_center(fs(9.0), rr(x-35.0,y-7.0,70.0,14.0), c(0xe5e9ea), &value);
+        ui.c.text_center(fs(7.0), rr(x-55.0,y+40.0,110.0,13.0), muted, name);
+        ui.hit(rr(x-39.0,y-39.0,78.0,78.0), Action::AutoTune(idx), format!("{name}: adjust"));
     }
 
-    // Advanced controls already supported by the native engine.
-    // Detune and independent Tracking are not exposed in its current parameter state.
-    ui.c.text(fs(8.0), w.x + px(14.0), w.y + px(294.0), muted, "ADVANCED");
-    for (i, (name, idx)) in [("THROAT",4usize),("TRANSPOSE",5),("INPUT TYPE",6),("AMOUNT",7)].iter().enumerate() {
-        let x = 12.0 + i as f32 * 165.0;
-        let r = rr(x, 302.0, 158.0, 31.0);
-        ui.c.fill_rect(r, inset);
-        ui.c.stroke_rrect(r, 0.0, px(1.0), edge);
-        let value = match idx {
-            4 | 7 => format!("{}%", p.values[*idx]),
-            5 => format!("{:+} st", p.values[*idx]),
-            _ => ["SOPRANO","ALTO/TENOR","LOW MALE","INSTRUMENT"][p.values[6].clamp(0,3) as usize].to_string(),
-        };
-        ui.c.text(fs(7.5), w.x + px(x + 7.0), w.y + px(306.0), muted, *name);
-        ui.c.text(fs(10.0), w.x + px(x + 7.0), w.y + px(319.0), cyan_hi, &value);
-        ui.hit(r, Action::AutoTune(*idx), "Tap to adjust");
+    // Main Retune Speed dial: the central visual anchor of the supplied design.
+    let (cx, cy) = (w.x + px(340.0), w.y + px(184.0));
+    let retune = (p.values[0] as f32 / 400.0).clamp(0.0,1.0);
+    ui.c.fill_circle(cx,cy,px(84.0),c(0x090c0e));
+    ui.c.stroke_circle(cx,cy,px(84.0),px(2.0),c(0x626d73));
+    ui.c.stroke_circle(cx,cy,px(76.0),px(5.0),c(0x293238));
+    ui.c.arc(cx,cy,px(76.0),-2.35,2.35,px(3.0),c(0x303b41));
+    ui.c.arc(cx,cy,px(76.0),-2.35,-2.35+4.70*retune,px(3.5),cyan);
+    for i in 0..33 {
+        let a=-2.35+i as f32*(4.70/32.0);
+        let major=i%4==0;
+        let r0=if major { 86.0 } else { 88.0 };
+        let r1=if major { 94.0 } else { 91.0 };
+        ui.c.polyline(&[
+            (cx+a.cos()*px(r0),cy+a.sin()*px(r0)),
+            (cx+a.cos()*px(r1),cy+a.sin()*px(r1))
+        ],px(if major {1.4}else{0.8}),if major {cyan_hi}else{silver});
     }
-    let classic = rr(535.0, 238.0, 105.0, 24.0);
-    ui.c.fill_rrect(classic, 3.0, if p.classic { cyan_low } else { inset });
-    ui.c.stroke_rrect(classic, 3.0, px(1.0), if p.classic { cyan } else { edge });
-    ui.c.text_center(fs(8.0), classic, if p.classic { cyan_hi } else { muted }, if p.classic { "CLASSIC  ON" } else { "CLASSIC  OFF" });
-    ui.hit(classic, Action::AutoTune(10), "Toggle Classic mode");
+    ui.c.fill_circle(cx,cy,px(64.0),c(0x12181b));
+    ui.c.stroke_circle(cx,cy,px(63.0),px(1.0),c(0x39464c));
+    ui.c.text_center(fs(8.0),rr(288.0,143.0,104.0,14.0),muted,"RETUNE SPEED");
+    ui.c.text_center(fs(25.0),rr(286.0,161.0,108.0,34.0),cyan_hi,&format!("{}",p.values[0]));
+    ui.c.text_center(fs(8.0),rr(300.0,197.0,80.0,13.0),silver,"MILLISECONDS");
+    ui.c.text_center(fs(7.0),rr(300.0,218.0,80.0,12.0),muted,"PITCH RESPONSE");
+    ui.hit(rr(255.0,99.0,170.0,174.0),Action::AutoTune(0),"Retune Speed: adjust");
+
+    // Classic mode is a distinct character switch, as in the supplied interface.
+    let classic = rr(482.0, 238.0, 128.0, 23.0);
+    ui.c.fill_rrect(classic, 4.0, if p.classic { c(0x164b5b) } else { c(0x0b0f11) });
+    ui.c.stroke_rrect(classic, 4.0, px(1.0), if p.classic { cyan } else { edge });
+    ui.c.text_center(fs(8.0),classic,if p.classic {cyan_hi}else{muted},if p.classic {"CLASSIC  ON"}else{"CLASSIC  OFF"});
+    ui.hit(classic,Action::AutoTune(10),"Toggle Classic mode");
+
+    // Four compact advanced controls occupy their own strip, not the old button row.
+    ui.c.text(fs(8.0),w.x+px(14.0),w.y+px(289.0),muted,"ADVANCED");
+    for (i,(name,idx)) in [("THROAT",4usize),("TRANSPOSE",5),("VOICE",6),("AMOUNT",7)].iter().enumerate() {
+        let x=12.0+i as f32*165.0;
+        let r=rr(x,298.0,158.0,34.0);
+        ui.c.fill_rrect(r,4.0,c(0x101518));
+        ui.c.stroke_rrect(r,4.0,px(1.0),c(0x354047));
+        let value=match idx {
+            4=>format!("{}%",p.values[*idx]),
+            5=>format!("{:+} st",p.values[*idx]),
+            6=>["SOPRANO","ALTO/TENOR","LOW MALE","INSTRUMENT"][p.values[6].clamp(0,3) as usize].to_string(),
+            _=>format!("{}%",p.values[*idx]),
+        };
+        ui.c.text(fs(7.0),w.x+px(x+8.0),w.y+px(302.0),muted,*name);
+        ui.c.text(fs(10.0),w.x+px(x+8.0),w.y+px(317.0),cyan_hi,&value);
+        ui.hit(r,Action::AutoTune(*idx),format!("{name}: adjust"));
+    }
 
     // Two-octave piano: raised black keys over white keys, with active scale notes highlighted.
-    let key_y = 340.0;
+    let key_y = 338.0;
     let white_w = 652.0 / 14.0;
     let semitones = [0usize,2,4,5,7,9,11];
     for n in 0..14 {
@@ -189,7 +182,7 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
         }
     }
 
-    ui.c.text(fs(7.5), w.x + px(13.0), w.y + px(418.0), muted, "TRIA PITCH ENGINE  •  MONOPHONIC VOCAL CORRECTION");
+    ui.c.text(fs(7.5), w.x + px(13.0), w.y + px(418.0), muted, "TRIA TUNE  •  MONOPHONIC VOCAL CORRECTION");
     let grip = rr(650.0, 400.0, 28.0, 28.0);
     ui.c.stroke_circle(grip.cx(), grip.cy(), px(7.0), px(2.0), cyan);
     ui.hit(grip, Action::WinResize(Win::AutoTune, crate::app::EDGE_R | crate::app::EDGE_B), "Drag to resize Auto-Tune");
