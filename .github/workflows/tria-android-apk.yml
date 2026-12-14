@@ -2,7 +2,7 @@ name: TRIA Android APK
 
 on:
   push:
-    branches: [tria-android-integrated]
+    branches: [tria-android-integrated, tria-tune-live-monitor-ui]
   workflow_dispatch:
 
 permissions:
