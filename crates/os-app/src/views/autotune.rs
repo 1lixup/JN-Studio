@@ -7,8 +7,8 @@ use super::FrameInfo;
 use crate::app::{Action, State, Ui, Win};
 use crate::icons::{self, Icon};
 
-pub const SIZE: (f32, f32) = (860.0, 520.0);
-pub const MIN_SIZE: (f32, f32) = (680.0, 440.0);
+pub const SIZE: (f32, f32) = (350.0, 270.0);
+pub const MIN_SIZE: (f32, f32) = (320.0, 240.0);
 pub fn rect(s: &State) -> Rect { Rect::new(s.autotune.pos.0, s.autotune.pos.1, s.autotune.size.0, s.autotune.size.1) }
 pub fn bounds(s: &State) -> Rect { rect(s).outset(2.0) }
 
