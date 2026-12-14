@@ -100,6 +100,23 @@ pub fn from_slot(name: &str, state: &[u8], sample_rate: u32) -> Option<Box<dyn E
     }
 }
 
+/// Builds a native mixer insert with its persistent mixer identity. TRIA Tune uses this
+/// identity only for UI telemetry; the audio callback remains instance-local.
+pub fn from_slot_for_track(
+    name: &str,
+    state: &[u8],
+    sample_rate: u32,
+    track: u16,
+    slot: u8,
+) -> Option<Box<dyn Effect>> {
+    if name == "TRIA Auto-Tune" {
+        autotune::AutoTune::from_state_for_slot(state, sample_rate, track, slot)
+            .map(|e| Box::new(e) as Box<dyn Effect>)
+    } else {
+        from_slot(name, state, sample_rate)
+    }
+}
+
 /// Little-endian int32 field `k` of a saved state.
 pub(crate) fn field(state: &[u8], k: usize) -> Option<i32> {
     state.get(4 * k..4 * k + 4).map(|b| i32::from_le_bytes(b.try_into().unwrap()))
