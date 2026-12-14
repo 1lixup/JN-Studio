@@ -20,7 +20,7 @@ pub struct UiState {
 }
 impl Default for UiState {
     fn default() -> Self {
-        Self { pos: (0.0, 0.0), size: (860.0, 520.0), placed: false, values: [20, 0, 0, 0, 100, 0, 1, 100], key: 0, scale: 0, notes: 0b1010_1011_0101, classic: false, slot: None }
+        Self { pos: (0.0, 0.0), size: (350.0, 270.0), placed: false, values: [20, 0, 0, 0, 100, 0, 1, 100], key: 0, scale: 0, notes: 0b1010_1011_0101, classic: false, slot: None }
     }
 }
 impl UiState {
