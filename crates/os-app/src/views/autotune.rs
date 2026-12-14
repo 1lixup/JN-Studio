@@ -108,14 +108,15 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
         (104.0, 151.0, "RETUNE SPEED", format!("{} ms", p.values[0]), 0usize, 400.0f32),
         (202.0, 235.0, "FLEX-TUNE", format!("{} ct", p.values[1]), 1usize, 200.0),
         (478.0, 151.0, "HUMANIZE", format!("{}%", p.values[2]), 2usize, 100.0),
-        (576.0, 235.0, "NATURAL VIBRATO", format!("{}%", p.values[3]), 3usize, 200.0),
+        (576.0, 235.0, "NATURAL VIBRATO", format!("{:+}%", p.values[3]), 3usize, 200.0),
     ];
     for (x, y, name, value, idx, max) in knobs {
         let (kx, ky) = (w.x + px(x), w.y + px(y));
         ui.c.fill_circle(kx, ky, px(39.0), c(0x101316));
         ui.c.stroke_circle(kx, ky, px(39.0), px(2.0), c(0x606a70));
         ui.c.stroke_circle(kx, ky, px(34.0), px(2.0), c(0x303a40));
-        let rotary = (p.values[idx] as f32 / max).clamp(0.0, 1.0);
+        let rotary_value = if idx == 3 { (p.values[idx] + 100) as f32 } else { p.values[idx] as f32 };
+        let rotary = (rotary_value / max).clamp(0.0, 1.0);
         ui.c.arc(kx, ky, px(33.0), -2.35, 3.85 * rotary, px(3.0), cyan);
         ui.c.fill_circle(kx, ky, px(28.0), c(0x090b0d));
         ui.c.stroke_circle(kx, ky, px(26.0), px(1.0), c(0x4b555b));
