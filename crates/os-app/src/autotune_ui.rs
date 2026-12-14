@@ -20,7 +20,7 @@ pub struct UiState {
 }
 impl Default for UiState {
     fn default() -> Self {
-        Self { pos: (0.0, 0.0), size: (560.0, 354.0), placed: false, values: [20, 0, 0, 100, 100, 0, 1, 100], key: 0, scale: 0, notes: 0b1010_1011_0101, classic: false, slot: None }
+        Self { pos: (0.0, 0.0), size: (560.0, 354.0), placed: false, values: [20, 0, 0, 0, 100, 0, 1, 100], key: 0, scale: 0, notes: 0b1010_1011_0101, classic: false, slot: None }
     }
 }
 impl UiState {
@@ -30,7 +30,7 @@ impl UiState {
             0 => (0, 400),
             1 => (0, 200),
             2 => (0, 100),
-            3 => (0, 200),
+            3 => (-100, 100),
             _ => return,
         };
         self.values[index] = value.clamp(lo, hi);
@@ -40,8 +40,11 @@ impl UiState {
         match index {
             0 => self.values[0] = (self.values[0] + 10).rem_euclid(410),
             1 => self.values[1] = (self.values[1] + 10).rem_euclid(210),
-            2..=4 | 7 => self.values[index] = (self.values[index] + 10).rem_euclid(110),
-            5 => self.values[5] = if self.values[5] >= 12 { -24 } else { self.values[5] + 1 },
+            2 => self.values[2] = (self.values[2] + 10).rem_euclid(110),
+            3 => self.values[3] = if self.values[3] >= 100 { -100 } else { self.values[3] + 10 },
+            4 => self.values[4] = if self.values[4] >= 200 { 50 } else { (self.values[4] + 10).min(200) },
+            5 => self.values[5] = if self.values[5] >= 24 { -24 } else { self.values[5] + 1 },
+            7 => self.values[7] = (self.values[7] + 10).rem_euclid(110),
             6 => self.values[6] = (self.values[6] + 1) % 4,
             8 => self.key = (self.key + 1) % 12,
             9 => self.scale = (self.scale + 1) % 4,
@@ -63,13 +66,13 @@ mod tests {
         ui.set_rotary(0, 137);
         ui.set_rotary(1, 83);
         ui.set_rotary(2, 47);
-        ui.set_rotary(3, 161);
+        ui.set_rotary(3, 100);
         assert_eq!(&ui.values[..4], &[137, 83, 47, 161]);
         ui.set_rotary(0, 900);
         ui.set_rotary(1, -20);
         ui.set_rotary(2, 500);
-        ui.set_rotary(3, -1);
-        assert_eq!(&ui.values[..4], &[400, 0, 100, 0]);
+        ui.set_rotary(3, -100);
+        assert_eq!(&ui.values[..4], &[400, 0, 100, -100]);
     }
 
     #[test]
@@ -88,7 +91,7 @@ mod tests {
         assert_eq!(value(p::RETUNE), 137);
         assert_eq!(value(p::FLEX), 83);
         assert_eq!(value(p::HUMANIZE), 47);
-        assert_eq!(value(p::VIBRATO), 161);
+        assert_eq!(value(p::VIBRATO), 200);
     }
 }
 
@@ -107,7 +110,8 @@ pub fn slot_state(ui: &UiState) -> Vec<u8> {
     v[p::RETUNE] = ui.values[0] as f32;
     v[p::FLEX] = ui.values[1] as f32;
     v[p::HUMANIZE] = ui.values[2] as f32;
-    v[p::VIBRATO] = ui.values[3] as f32;
+    // The new TRIA Tune UI is centered at 0%: map -100..+100 to Plumbline's 0..200 range.
+    v[p::VIBRATO] = (ui.values[3] + 100).clamp(0, 200) as f32;
     v[p::THROAT] = ui.values[4] as f32;
     v[p::TRANSPOSE] = ui.values[5] as f32;
     v[p::VOICE] = ui.values[6] as f32;
