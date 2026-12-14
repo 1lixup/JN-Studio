@@ -27,7 +27,6 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
     let silver = c(0x778188);
     let muted = c(0x92999d);
     let black = c(0x080a0b);
-    let body = c(0x1b1e21);
     let inset = c(0x0b0d0f);
     let edge = c(0x41484c);
 
@@ -39,7 +38,7 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
     ui.hit(w, Action::Swallow, "");
     ui.hit(rr(2.0, 2.0, 630.0, 34.0), Action::WinDrag(Win::AutoTune), "Drag to move Auto-Tune");
     ui.c.text(fs(16.0), w.x + px(14.0), w.y + px(12.0), c(0xe0e4e5), "TRIA");
-    ui.c.text(fs(10.0), w.x + px(53.0), w.y + px(16.0), muted, "AUTO-TUNE  |  PITCH CORRECTION");
+    ui.c.text(fs(10.0), w.x + px(53.0), w.y + px(16.0), muted, "TUNE  /  VOCAL PITCH CORRECTION");
     let close = rr(654.0, 12.0, 13.0, 13.0);
     let hov = ui.hit(close.outset(px(4.0)), Action::CloseWin(Win::AutoTune), "Close Auto-Tune");
     icons::draw(ui.c, Icon::Close, close, if hov { cyan } else { muted });
@@ -49,16 +48,15 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
         ("INPUT TYPE", ["SOPRANO", "ALTO / TENOR", "LOW MALE", "INSTRUMENT"][p.values[6].clamp(0, 3) as usize]),
         ("KEY", ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"][p.key]),
         ("SCALE", ["MAJOR","MINOR","HARM. MINOR","CHROMATIC"][p.scale]),
-        ("MODE", if p.classic { "CLASSIC" } else { "STANDARD" }),
     ];
     for (i, (name, value)) in top.iter().enumerate() {
-        let x = 12.0 + i as f32 * 165.0;
-        let r = rr(x, 48.0, 158.0, 35.0);
+        let x = 12.0 + i as f32 * 220.0;
+        let r = rr(x, 48.0, 210.0, 35.0);
         ui.c.fill_rect(r, inset);
         ui.c.stroke_rrect(r, 0.0, px(1.0), edge);
         ui.c.text(fs(8.0), w.x + px(x + 7.0), w.y + px(53.0), muted, *name);
         ui.c.text(fs(12.0), w.x + px(x + 7.0), w.y + px(68.0), cyan_hi, *value);
-        let action_index = match i { 0 => 6, 1 => 8, 2 => 9, _ => 10 };
+        let action_index = match i { 0 => 6, 1 => 8, _ => 9 };
         ui.hit(r, Action::AutoTune(action_index), "Tap to change setting");
     }
 
@@ -102,12 +100,13 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
     ui.c.fill_rrect(rr(312.0, 265.0, 56.0, 15.0), 3.0, c(0x090b0d));
     ui.c.text_center(fs(8.0), rr(312.0, 265.0, 56.0, 15.0), silver, "HOLD");
 
-    // Four existing controls: same parameters, indices, displayed values and tap actions.
+    // Expression controls at left and Character at right; Retune Speed remains the hero dial.
+    ui.c.text(fs(8.0), w.x + px(34.0), w.y + px(105.0), muted, "EXPRESSION");
+    ui.c.text(fs(8.0), w.x + px(518.0), w.y + px(105.0), muted, "CHARACTER");
     let knobs = [
-        (104.0, 151.0, "RETUNE SPEED", format!("{} ms", p.values[0]), 0usize, 400.0f32),
-        (202.0, 235.0, "FLEX-TUNE", format!("{} ct", p.values[1]), 1usize, 200.0),
-        (478.0, 151.0, "HUMANIZE", format!("{}%", p.values[2]), 2usize, 100.0),
-        (576.0, 235.0, "NATURAL VIBRATO", format!("{:+}%", p.values[3]), 3usize, 200.0),
+        (82.0, 174.0, "FLEX-TUNE", format!("{} ct", p.values[1]), 1usize, 200.0f32),
+        (165.0, 174.0, "HUMANIZE", format!("{}%", p.values[2]), 2usize, 100.0),
+        (515.0, 174.0, "NATURAL VIBRATO", format!("{:+}%", p.values[3]), 3usize, 200.0),
     ];
     for (x, y, name, value, idx, max) in knobs {
         let (kx, ky) = (w.x + px(x), w.y + px(y));
@@ -128,8 +127,10 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
         ui.hit(rr(x - 40.0, y - 40.0, 80.0, 80.0), Action::AutoTune(idx), format!("{name}: drag vertically to adjust"));
     }
 
-    // Existing secondary parameters remain in the same order and editable via their existing actions.
-    for (i, (name, idx)) in [("THROAT",4usize),("TRANSPOSE",5),("VOICE",6),("AMOUNT",7)].iter().enumerate() {
+    // Advanced controls already supported by the native engine.
+    // Detune and independent Tracking are not exposed in its current parameter state.
+    ui.c.text(fs(8.0), w.x + px(14.0), w.y + px(294.0), muted, "ADVANCED");
+    for (i, (name, idx)) in [("THROAT",4usize),("TRANSPOSE",5),("INPUT TYPE",6),("AMOUNT",7)].iter().enumerate() {
         let x = 12.0 + i as f32 * 165.0;
         let r = rr(x, 302.0, 158.0, 31.0);
         ui.c.fill_rect(r, inset);
@@ -143,6 +144,11 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
         ui.c.text(fs(10.0), w.x + px(x + 7.0), w.y + px(319.0), cyan_hi, &value);
         ui.hit(r, Action::AutoTune(*idx), "Tap to adjust");
     }
+    let classic = rr(535.0, 238.0, 105.0, 24.0);
+    ui.c.fill_rrect(classic, 3.0, if p.classic { cyan_low } else { inset });
+    ui.c.stroke_rrect(classic, 3.0, px(1.0), if p.classic { cyan } else { edge });
+    ui.c.text_center(fs(8.0), classic, if p.classic { cyan_hi } else { muted }, if p.classic { "CLASSIC  ON" } else { "CLASSIC  OFF" });
+    ui.hit(classic, Action::AutoTune(10), "Toggle Classic mode");
 
     // Two-octave piano: raised black keys over white keys, with active scale notes highlighted.
     let key_y = 340.0;
