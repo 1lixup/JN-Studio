@@ -1,14 +1,14 @@
 // Copyright (C) 2026 JN Studio
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! TRIA Auto-Tune: classic studio pitch-correction layout.
+//! TRIA Tune: native rendering of the supplied graphite/cyan three-zone interface.
 use os_ui::{Font, Rect};
 use super::FrameInfo;
 use crate::app::{Action, State, Ui, Win};
 use crate::icons::{self, Icon};
 
-pub const SIZE: (f32, f32) = (680.0, 430.0);
-pub const MIN_SIZE: (f32, f32) = (480.0, 330.0);
+pub const SIZE: (f32, f32) = (860.0, 520.0);
+pub const MIN_SIZE: (f32, f32) = (680.0, 440.0);
 pub fn rect(s: &State) -> Rect { Rect::new(s.autotune.pos.0, s.autotune.pos.1, s.autotune.size.0, s.autotune.size.1) }
 pub fn bounds(s: &State) -> Rect { rect(s).outset(2.0) }
 
@@ -31,7 +31,7 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
     let inset = c(0x0b0d0f);
     let edge = c(0x41484c);
 
-    // Outer hardware frame and brushed-metal header.
+    // TRIA Tune graphite/cyan panel: branded header, tonal selectors, hero retune dial, four performance controls and piano keyboard.
     ui.c.fill_rect(w, black);
     ui.c.fill_rect(w.inset(px(2.0)), c(0x24282b));
     ui.c.fill_rect(rr(2.0, 2.0, 676.0, 36.0), c(0x111416));
