@@ -87,7 +87,7 @@ pub fn paint(ui: &mut Ui, s: &State, _f: &FrameInfo) {
         ui.c.arc(kx, ky, px(radius - 5.0), -2.35, -2.35 + 4.70 * amount, px(2.8), cyan);
         ui.c.fill_circle(kx, ky, px(radius - 12.0), c(0x20272b));
         ui.c.fill_circle(kx, ky, px(radius - 17.0), c(0x151a1d));
-        let a = -2.35 + 4.70 * amount;
+        let a: f32 = -2.35_f32 + 4.70_f32 * amount;
         ui.c.polyline(&[(kx+a.cos()*px(radius-22.0),ky+a.sin()*px(radius-22.0)),(kx+a.cos()*px(radius-16.0),ky+a.sin()*px(radius-16.0))],px(2.0),cyan_hi);
         ui.c.text_center(fs(8.0), rr(x-42.0,y-6.0,84.0,13.0), c(0xe5e9ea), &value);
         ui.c.text_center(fs(6.5), rr(x-48.0,y+35.0,96.0,15.0), muted, name);
