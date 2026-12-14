@@ -4,7 +4,16 @@
 //! TRIA's native vocal pitch-correction insert, backed by the Plumbline YIN + TD-PSOLA engine.
 
 use super::Effect;
-use os_dsp::plumbline::{self, Plumbline};
+use os_dsp::plumbline::{self, Plumbline, PlumblineMeter};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
+
+// UI-side handle to the meter of the most recently constructed active TRIA Tune insert.
+// The audio callback only writes the meter atomics; it never takes this registry lock.
+static ACTIVE_METER: OnceLock<Mutex<Weak<PlumblineMeter>>> = OnceLock::new();
+
+pub fn active_meter() -> Option<Arc<PlumblineMeter>> {
+    ACTIVE_METER.get()?.lock().ok()?.upgrade()
+}
 
 /// The saved state is one little-endian i32 per Plumbline parameter.
 pub const STATE_LEN: usize = plumbline::COUNT * 4;
